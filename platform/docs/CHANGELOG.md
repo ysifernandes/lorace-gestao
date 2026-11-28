@@ -70,3 +70,8 @@ Feedback: jogos "infantis" demais para 11+; é preciso identificar a idade e ada
 - Voz: módulo único (`ui/figures.tsx`) com voz pt-BR escolhida explicitamente, referência viva da fala (bug do Chrome), `cancel` seguido de atraso, desbloqueio em gesto (`primeSpeech`, necessário no iOS/Android), sem fala duplicada, efeitos sonoros por Web Audio (toque/acerto/tentar de novo) e aviso na tela quando o aparelho não tem voz. Antes: fala disparada só por efeito (bloqueada no celular) e sem aviso.
 - Celular (≤560px): alternativas sem texto vazando (alto-falante no canto), botão "Pronto!" fixo acima da navegação, cabeçalho compacto sem sobrepor o menu do usuário, figuras menores. `e2e:audio` cobre 360×640 e 390×844 com toque.
 - Limite: o teste usa um espião da voz; **som real só dá para validar num aparelho**.
+
+## 0.6.2 — voz ElevenLabs
+- A voz do navegador não funcionava nos aparelhos do usuário → fala agora vem de **clipes pré-gravados (ElevenLabs, 137 clipes, ≈0,7 MB)**, encadeados por um planejador de frases (frases-modelo + palavras + números + letras). Fallback: voz do aparelho. Ver docs/AUDIO.md.
+- Jogos 5–7 repetem um conjunto finito de variações (`AUDIO_POOL`), para que toda fala possível esteja gravada. "Quantas peixes" corrigido para "Quantos peixes".
+- Mascote fala os reforços ("Isso! Mandou muito bem!"…) para a faixa 5–7. `audio.test.ts` garante cobertura total; `e2e:audio` simula aparelho sem voz.

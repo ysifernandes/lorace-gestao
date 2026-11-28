@@ -17,6 +17,7 @@
     "e2e:visual": "vite-node --config vitest.config.ts apps/web/e2e/visual.ts",
     "e2e:games": "vite-node --config vitest.config.ts apps/web/e2e/games.ts",
     "e2e:teens": "vite-node --config vitest.config.ts apps/web/e2e/teens.ts",
+    "audio:build": "vite-node --config vitest.config.ts apps/web/scripts/audio-build.ts",
     "e2e:audio": "vite-node --config vitest.config.ts apps/web/e2e/audio.ts"
   },
   "devDependencies": {

@@ -14,5 +14,6 @@ export default defineConfig({
     '@edu/security/portable': p('../../packages/security/src/portable.ts'), '@edu/brand': p('../../packages/brand/src/index.ts'),
     '@edu/content-math': p('../../packages/content-math/src/index.ts'), '@edu/learning': p('../../packages/learning/src/index.ts'),
   } },
+  json: { stringify: true },
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
 });

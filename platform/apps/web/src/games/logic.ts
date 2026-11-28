@@ -164,14 +164,20 @@ export function placarRounds(seed = 1, ctx: Ctx = 'esportes'): Round<PlacarView>
 
 // ---------------- Jogos áudio-primeiro (5–7): rodadas vêm dos geradores do banco, com semente própria ----------------
 export type AudioView = { kind: 'audio' };
-const audioRounds = (game: string, plan: [string, number][], seed: number): Round<AudioView>[] => {
-  const lift = Math.min(2, Math.floor((seed - 1) / 2)); // sobe de nível aos poucos, conforme a criança joga de novo
-  return plan.map(([skill, lv], k) => { const lvl = Math.min(5, lv + (lv < 5 ? lift : 0)); const it = makeItem(skill, lvl, seed * 131 + k * 17 + skill.length);
-    return { view: { kind: 'audio' as const }, item: { ...it, id: `game.${game}.${seed}.${k + 1}` } as Item }; });
+/** Partidas repetem um conjunto finito de variações (AUDIO_POOL × 3 níveis): assim TODAS as falas possíveis foram pré-gravadas. */
+export const AUDIO_POOL = 16;
+export const AUDIO_PLANS: Record<string, [string, number][]> = {
+  contagem: [['num.count', 0], ['num.count', 1], ['num.compare', 0], ['num.order', 0], ['num.count', 2]],
+  sons: [['pt.letter.sound', 0], ['pt.syllable', 0], ['pt.rhyme', 0], ['pt.letter.sound', 1], ['pt.syllable', 1]],
+  formas: [['geo.shapes', 0], ['pat.seq', 0], ['geo.shapes', 1], ['pat.seq', 1], ['geo.shapes', 3]],
 };
-export const contagemRounds = (seed = 1) => audioRounds('contagem', [['num.count', 0], ['num.count', 1], ['num.compare', 0], ['num.order', 0], ['num.count', 2]], seed);
-export const sonsRounds = (seed = 1) => audioRounds('sons', [['pt.letter.sound', 0], ['pt.syllable', 0], ['pt.rhyme', 0], ['pt.letter.sound', 1], ['pt.syllable', 1]], seed);
-export const formasRounds = (seed = 1) => audioRounds('formas', [['geo.shapes', 0], ['pat.seq', 0], ['geo.shapes', 1], ['pat.seq', 1], ['geo.shapes', 3]], seed);
+export const audioRoundsAt = (game: string, poolSeed: number, lift: number, id = poolSeed): Round<AudioView>[] =>
+  AUDIO_PLANS[game]!.map(([skill, lv], k) => { const lvl = Math.min(5, lv + (lv < 5 ? lift : 0)); const it = makeItem(skill, lvl, poolSeed * 131 + k * 17 + skill.length);
+    return { view: { kind: 'audio' as const }, item: { ...it, id: `game.${game}.${id}.${k + 1}` } as Item }; });
+const audioRounds = (game: string, seed: number): Round<AudioView>[] => audioRoundsAt(game, ((seed - 1) % AUDIO_POOL) + 1, Math.min(2, Math.floor((seed - 1) / 2)), seed);
+export const contagemRounds = (seed = 1) => audioRounds('contagem', seed);
+export const sonsRounds = (seed = 1) => audioRounds('sons', seed);
+export const formasRounds = (seed = 1) => audioRounds('formas', seed);
 
 export const roundsFor = (g: GameId, seed: number, ctx: Ctx = 'esportes'): Round<unknown>[] => ({ contagem: () => contagemRounds(seed), sons: () => sonsRounds(seed), formas: () => formasRounds(seed), pizzaria: () => pizzaRounds(seed), mercado: () => marketRounds(seed), laboratorio: () => labRounds(seed), frases: () => sentenceRounds(seed), detetive: () => detectiveRounds(seed), financas: () => financasRounds(seed, ctx), escape: () => escapeRounds(seed, ctx), placar: () => placarRounds(seed, ctx) })[g]();
 export const starsFor = (firstTryCorrect: number, total: number, hints: number) => 1 + (firstTryCorrect >= Math.ceil(total * 0.6) ? 1 : 0) + (firstTryCorrect >= total - 1 && hints === 0 ? 1 : 0);

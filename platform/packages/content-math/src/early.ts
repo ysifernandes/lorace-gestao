@@ -18,7 +18,7 @@ const COLOR_NAME: Record<string, [string, string]> = { vermelho: ['vermelho', 'v
 export const tokenName = (tok: string) => { const [s, c] = tok.split(':') as [string, string]; const [sn, g] = SHAPE_NAME[s]!; return `${sn} ${COLOR_NAME[c]![g === 'm' ? 0 : 1]}`; };
 const TOKENS = ['circulo:vermelho', 'quadrado:azul', 'triangulo:verde', 'estrela:amarelo', 'circulo:azul', 'quadrado:amarelo', 'triangulo:vermelho', 'estrela:verde'];
 
-const ICONS: { icon: 'maca' | 'estrela' | 'bola' | 'peixe'; pl: string }[] = [{ icon: 'maca', pl: 'maçãs' }, { icon: 'estrela', pl: 'estrelas' }, { icon: 'bola', pl: 'bolas' }, { icon: 'peixe', pl: 'peixes' }];
+const ICONS: { icon: 'maca' | 'estrela' | 'bola' | 'peixe'; pl: string; q: string }[] = [{ icon: 'maca', pl: 'maçãs', q: 'Quantas' }, { icon: 'estrela', pl: 'estrelas', q: 'Quantas' }, { icon: 'bola', pl: 'bolas', q: 'Quantas' }, { icon: 'peixe', pl: 'peixes', q: 'Quantos' }];
 
 /* ------------ Português: tabelas ------------ */
 const LETTERS: [string, string, string][] = [['BOLA', 'B', 'D'], ['DADO', 'D', 'B'], ['FACA', 'F', 'V'], ['VASO', 'V', 'F'], ['PATO', 'P', 'B'], ['GATO', 'G', 'C'], ['MALA', 'M', 'N'], ['NATA', 'N', 'M'], ['SAPO', 'S', 'C'], ['LUA', 'L', 'R'], ['RATO', 'R', 'L'], ['TATU', 'T', 'D']];
@@ -35,8 +35,8 @@ export function makeEarlyGens(mc: McFn): Record<string, Gen> {
 
   /* ===== 5–7 anos: matemática ===== */
   G['num.count'] = (n, r) => { const k = [3, 4, 5, 7, 9, 12][n]! + (n > 1 ? ri(r, 0, 1) : 0); const ic = pick(r, ICONS);
-    return mc('num.count', n, `Quantas ${ic.pl} você vê?`, String(k), [{ text: String(k + 1), tag: 'count_off_by_one' }, { text: String(k - 1), tag: 'count_off_by_one' }, { text: String(k + 2) }], ['Toque em cada uma só uma vez, devagar.', 'Conte em voz alta e não pule nenhuma.'], `Há ${k} ${ic.pl}.`, r,
-      { figure: { type: 'count', n: k, icon: ic.icon }, spoken: `Quantas ${ic.pl} você vê?` }); };
+    return mc('num.count', n, `${ic.q} ${ic.pl} você vê?`, String(k), [{ text: String(k + 1), tag: 'count_off_by_one' }, { text: String(k - 1), tag: 'count_off_by_one' }, { text: String(k + 2) }], ['Toque em cada uma só uma vez, devagar.', 'Conte em voz alta e não pule nenhuma.'], `Há ${k} ${ic.pl}.`, r,
+      { figure: { type: 'count', n: k, icon: ic.icon }, spoken: `${ic.q} ${ic.pl} você vê?` }); };
   G['num.compare'] = (n, r) => { const hi = n < 2 ? 9 : n < 4 ? 15 : 30; let a = ri(r, 2, hi), b = ri(r, 2, hi); while (a === b || (n >= 4 && Math.abs(a - b) < 3)) { a = ri(r, 2, hi); b = ri(r, 2, hi); }
     const big = n % 2 === 0; const ans = big ? Math.max(a, b) : Math.min(a, b), other = big ? Math.min(a, b) : Math.max(a, b); const q = `Qual número é ${big ? 'MAIOR' : 'MENOR'}: ${a} ou ${b}?`;
     return mc('num.compare', n, q, String(ans), [{ text: String(other), tag: 'compare_wrong_direction' }, { text: 'Os dois são iguais' }, { text: 'Não dá para saber' }], ['Imagine duas pilhas: qual tem mais?', big ? 'Maior é o que tem mais.' : 'Menor é o que tem menos.'], `${ans} é ${big ? 'maior' : 'menor'} que ${other}.`, r, { spoken: q.replace('MAIOR', 'maior').replace('MENOR', 'menor') }); };
