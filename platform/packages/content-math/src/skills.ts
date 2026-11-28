@@ -46,12 +46,12 @@ export const MATH_SKILLS: Skill[] = [
 ];
 
 export const PT_SKILLS: Skill[] = [
-  S('pt.read.literal', 'portugues', 'Leitura', 'Localizar informação explícita', 'Encontrar no texto informações escritas.', [], 6, 10, 'Leitura — localizar informações explícitas'),
+  S('pt.read.literal', 'portugues', 'Leitura', 'Localizar informação explícita', 'Encontrar no texto informações escritas.', ['pt.syllable'], 6, 10, 'Leitura — localizar informações explícitas'),
   S('pt.read.infer', 'portugues', 'Leitura', 'Inferir informação implícita', 'Concluir algo a partir de pistas do texto.', ['pt.read.literal'], 8, 12, 'Leitura — inferências'),
   S('pt.vocab.context', 'portugues', 'Léxico', 'Sentido da palavra no contexto', 'Deduzir o significado de palavras pelo contexto.', ['pt.read.literal'], 8, 12, 'Leitura — vocabulário e sentido das palavras'),
   S('pt.gram.agree', 'portugues', 'Gramática', 'Concordância nominal', 'Concordar artigo, substantivo e adjetivo em gênero e número.', [], 7, 11, 'Análise linguística — concordância'),
   S('pt.write.sentence', 'portugues', 'Escrita', 'Construir frases', 'Organizar palavras em frases com sentido.', ['pt.gram.agree'], 6, 10, 'Produção de texto — frases'),
-  S('pt.spell.rules', 'portugues', 'Ortografia', 'Regularidades ortográficas', 'Aplicar regras como uso de "ss", "ç", "r/rr".', [], 7, 11, 'Análise linguística — ortografia'),
+  S('pt.spell.rules', 'portugues', 'Ortografia', 'Regularidades ortográficas', 'Aplicar regras como uso de "ss", "ç", "r/rr".', ['pt.syllable'], 7, 11, 'Análise linguística — ortografia'),
   S('pt.letter.sound', 'portugues', 'Alfabetização', 'Letras e sons iniciais', 'Relacionar o primeiro som da palavra à letra.', [], 5, 8, 'Língua Portuguesa — alfabetização, consciência fonológica'),
   S('pt.syllable', 'portugues', 'Alfabetização', 'Sílabas', 'Separar palavras em sílabas e contá-las.', ['pt.letter.sound'], 6, 9, 'Língua Portuguesa — consciência silábica'),
   S('pt.rhyme', 'portugues', 'Alfabetização', 'Rimas', 'Reconhecer palavras que rimam.', ['pt.letter.sound'], 5, 9, 'Língua Portuguesa — consciência fonológica, rimas'),

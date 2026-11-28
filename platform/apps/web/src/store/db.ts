@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import type { CommandStatus, Role } from '@edu/types';
 import { ageBandFor, type AgeBand } from '@edu/types';
-import { ALL_SKILLS, MATH_SKILLS, buildItemBank, type Item, type Skill } from '@edu/content-math';
+import { ALL_SKILLS, MATH_SKILLS, PT_SKILLS, buildItemBank, type Item, type Skill } from '@edu/content-math';
 import { ContentCatalog, newLearner, recordResponse, nextDiagnosticItem, planPractice, reassessmentItems, takeSnapshot, buildReport, explanationFor, pendingExplanations, estimate, type LearnerState, type Response, type Scope, type SkillReport } from '@edu/learning';
 import { Ledger, type Tx } from '@edu/gamification';
 import { evaluate, localTime, transition, isTerminal, successStatusFor, type Rules } from '@edu/parental-control';
@@ -12,15 +12,19 @@ import { sha256Hex } from '@edu/security/portable';
 
 export const DEV_ALLOW_DRAFT = true; // modo desenvolvimento: itens em rascunho são exibidos com aviso "em revisão"
 export const MATH_IDS = MATH_SKILLS.map((s) => s.id);
+export const PT_IDS = PT_SKILLS.map((s) => s.id);
+/** A jornada adaptativa cobre Matemática e Português (cada matéria tem o seu diagnóstico). */
+export const JOURNEY_IDS = [...MATH_IDS, ...PT_IDS];
+export type SubjectId = 'matematica' | 'portugues';
 const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 const DAY = 86_400_000;
 
 export type Maturity = 'tranquilo' | 'padrao' | 'desafiador';
 export interface User { id: string; role: Role; name: string; email: string; salt: string; hash: string; studentId?: string; schoolId?: string; familyId?: string }
-export interface Session { kind: 'diagnostic' | 'practice' | 'reassessment'; itemIds: string[]; idx: number; results: boolean[]; startedAt: number }
+export interface Session { kind: 'diagnostic' | 'practice' | 'reassessment'; subject?: SubjectId; itemIds: string[]; idx: number; results: boolean[]; startedAt: number }
 export interface Student {
   id: string; familyId: string; userId?: string; name: string; birthYear: number; bandOverride?: AgeBand; avatar: { color: string; face: string; spec?: import('../ui/art').AvatarSpec }; interests: string[];
-  learner: LearnerState; diagDone: boolean; practiceRounds: number; reassessRounds: number; session?: Session; shownExplanations: string[];
+  learner: LearnerState; diagDone: boolean; /** diagnóstico de Português concluído */ diagPt?: boolean; practiceRounds: number; reassessRounds: number; session?: Session; shownExplanations: string[];
   rewards: { xpPerMinute: number; dailyCapMinutes: number }; ledger: Tx[]; schoolCode: string; games?: Record<string, { plays: number; bestStars: number }>; maturity?: Maturity; onboarded?: boolean;
 }
 export interface Device { id: string; familyId: string; studentId: string; name: string; platform: 'android' | 'ios'; online: boolean; permissionOk: boolean; lastHeartbeat: number | null; apps: { id: string; label: string; essential?: boolean }[]; rules: Rules }
@@ -99,7 +103,8 @@ export function bandOf(s: Student): AgeBand {
 }
 export const INTERESTS = [['futebol', 'Futebol', '⚽'], ['jogos', 'Videogames', '🎮'], ['musica', 'Música', '🎵'], ['espaco', 'Espaço', '🚀'], ['animais', 'Animais', '🐾'], ['culinaria', 'Culinária', '🍳'], ['tecnologia', 'Tecnologia', '💻'], ['desenho', 'Desenho e arte', '🎨'], ['dinossauros', 'Dinossauros', '🦖'], ['esportes', 'Outros esportes', '🏀']] as const;
 /** Habilidades-alvo do diagnóstico/prática: só o que cabe na idade (+1 ano de margem); o adaptativo desce aos pré-requisitos quando precisa. */
-export const targetIds = (s: Student) => MATH_SKILLS.filter((k) => k.ageMin <= ageOf(s) + 1).map((k) => k.id);
+/** Habilidades-alvo por idade (ageMin ≤ idade+1). Sem matéria: Matemática + Português (prática e reavaliação). */
+export const targetIds = (s: Student, subject?: SubjectId) => (subject === 'matematica' ? MATH_SKILLS : subject === 'portugues' ? PT_SKILLS : ALL_SKILLS).filter((k) => k.ageMin <= ageOf(s) + 1).map((k) => k.id);
 export function setProfile(studentId: string, p: { interests?: string[]; maturity?: Maturity; onboarded?: boolean }) { update((d) => { const s = d.students.find((x) => x.id === studentId)!; if (p.interests) s.interests = p.interests.slice(0, 3); if (p.maturity) s.maturity = p.maturity; if (p.onboarded !== undefined) s.onboarded = p.onboarded; log(d, studentId, 'profile', JSON.stringify({ m: p.maturity, n: p.interests?.length })); }); }
 export const hasConsent = (d: DB, studentId: string) => d.consents.some((c) => c.studentId === studentId && c.purpose === 'share_progress_with_school' && !c.revokedAt);
 export function visibleStudents(d: DB, u: User): { visible: Student[]; hiddenNoConsent: number } {
@@ -117,7 +122,7 @@ export const canSee = (d: DB, u: User, studentId: string) => visibleStudents(d, 
 // ---------- catálogo / escopo pedagógico ----------
 export function catalog() { return ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: DEV_ALLOW_DRAFT }); }
 export function commitCatalog(c: ContentCatalog) { update((d) => { d.catalog = c.toJSON(); }); }
-export function scope(): Scope { return { skills: MATH_SKILLS, items: catalog().servable().filter((i) => MATH_IDS.includes(i.skillId)) }; }
+export function scope(): Scope { return { skills: ALL_SKILLS, items: catalog().servable().filter((i) => JOURNEY_IDS.includes(i.skillId)) }; }
 export const itemById = (id: string) => catalog().get(id);
 export const skillName = (id: string) => ALL_SKILLS.find((s) => s.id === id)?.name ?? id;
 
@@ -135,19 +140,19 @@ export function setConsent(studentId: string, actorId: string, grant: boolean) {
   update((d) => { if (grant) { if (!hasConsent(d, studentId)) d.consents.push({ id: uid(), studentId, purpose: 'share_progress_with_school', grantedBy: actorId, at: Date.now() }); } else d.consents.filter((c) => c.studentId === studentId && !c.revokedAt).forEach((c) => (c.revokedAt = Date.now())); log(d, actorId, grant ? 'consent_grant' : 'consent_revoke', studentId); });
 }
 const studentOf = (id: string) => db.students.find((s) => s.id === id)!;
-export function startSession(studentId: string, kind: Session['kind']) {
+export function startSession(studentId: string, kind: Session['kind'], subject: SubjectId = 'matematica') {
   const s = studentOf(studentId); const sc = scope(); const now = Date.now();
   update(() => {
-    if (kind === 'diagnostic') s.session = { kind, itemIds: [], idx: 0, results: [], startedAt: now };
+    if (kind === 'diagnostic') s.session = { kind, subject, itemIds: [], idx: 0, results: [], startedAt: now };
     else if (kind === 'practice') s.session = { kind, itemIds: planPractice(s.learner, sc, targetIds(s), 8, now).map((p) => p.item.id), idx: 0, results: [], startedAt: now };
-    else { const rep = buildReport(s.learner, sc, MATH_IDS, now); const weak = rep.filter((r) => r.state === 'needs_support' || (r.evidenceCount >= 2 && r.probability < 0.6) || r.causes.some((c) => c.kind === 'misconception' && c.status === 'confirmada')).map((r) => r.skillId).slice(0, 4);
-      s.session = { kind, itemIds: reassessmentItems(s.learner, sc, weak.length ? weak : MATH_IDS.slice(0, 2), 2).map((i) => i.id), idx: 0, results: [], startedAt: now }; }
+    else { const rep = buildReport(s.learner, sc, JOURNEY_IDS, now); const weak = rep.filter((r) => r.state === 'needs_support' || (r.evidenceCount >= 2 && r.probability < 0.6) || r.causes.some((c) => c.kind === 'misconception' && c.status === 'confirmada')).map((r) => r.skillId).slice(0, 4);
+      s.session = { kind, itemIds: reassessmentItems(s.learner, sc, weak.length ? weak : (s.diagDone ? MATH_IDS : PT_IDS).slice(0, 2), 2).map((i) => i.id), idx: 0, results: [], startedAt: now }; }
   });
 }
 /** Próximo item da sessão (diagnóstica: adaptativo; demais: lista fixa). */
 export function currentItem(studentId: string): Item | null {
   const s = studentOf(studentId); const ses = s.session; if (!ses) return null;
-  if (ses.kind === 'diagnostic') { const n = nextDiagnosticItem(s.learner, scope(), { targets: targetIds(s), maxItems: 26 }); return n?.item ?? null; }
+  if (ses.kind === 'diagnostic') { const subj = ses.subject ?? 'matematica'; const mine = new Set(subj === 'portugues' ? PT_IDS : MATH_IDS); const prior = s.learner.responses.filter((r) => r.phase === 'diagnostic' && !mine.has(r.skillId)).length; /* o teto de 26 vale por matéria */ const n = nextDiagnosticItem(s.learner, scope(), { targets: targetIds(s, subj), maxItems: 26 + prior }); return n?.item ?? null; }
   const id = ses.itemIds[ses.idx]; return id ? itemById(id) : null;
 }
 export function answer(studentId: string, item: Item, resp: Response, hintsUsed: number) {
@@ -172,14 +177,14 @@ export function finishGame(studentId: string, gameId: string, stars: number) { c
 export function finishSession(studentId: string) {
   const s = studentOf(studentId); const ses = s.session!; const now = Date.now();
   update(() => {
-    if (ses.kind === 'diagnostic') { s.diagDone = true; s.learner = takeSnapshot(s.learner, MATH_IDS, 'Diagnóstico', now); }
-    else if (ses.kind === 'practice') { s.practiceRounds++; s.learner = takeSnapshot(s.learner, MATH_IDS, `Prática ${s.practiceRounds}`, now); }
-    else { s.reassessRounds++; s.learner = takeSnapshot(s.learner, MATH_IDS, `Reavaliação ${s.reassessRounds}`, now); }
+    if (ses.kind === 'diagnostic') { if (ses.subject === 'portugues') { s.diagPt = true; s.learner = takeSnapshot(s.learner, PT_IDS, 'Diagnóstico de Português', now); } else { s.diagDone = true; s.learner = takeSnapshot(s.learner, MATH_IDS, 'Diagnóstico', now); } }
+    else if (ses.kind === 'practice') { s.practiceRounds++; s.learner = takeSnapshot(s.learner, JOURNEY_IDS, `Prática ${s.practiceRounds}`, now); }
+    else { s.reassessRounds++; s.learner = takeSnapshot(s.learner, JOURNEY_IDS, `Reavaliação ${s.reassessRounds}`, now); }
     s.session = undefined;
   });
 }
 export const abandonSession = (studentId: string) => update(() => { studentOf(studentId).session = undefined; });
-export const reportFor = (s: Student): SkillReport[] => buildReport(s.learner, scope(), MATH_IDS, Date.now(), catalog().all());
+export const reportFor = (s: Student): SkillReport[] => buildReport(s.learner, scope(), JOURNEY_IDS, Date.now(), catalog().all());
 export function nextExplanation(studentId: string) {
   const s = studentOf(studentId); const pend = pendingExplanations(s.learner)[0] ?? Object.values(s.learner.hypotheses).find((h) => h.status === 'confirmed' && !s.shownExplanations.includes(h.id)); if (!pend) return null;
   const e = explanationFor(s.learner, pend.id); if (!e) return null;

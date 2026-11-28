@@ -41,4 +41,4 @@ Legenda: ✅ implementado+testado · 🟡 parcial · 📝 escrito, não validado
 
 | Jogos 5–7 áudio-primeiro (voz do aparelho) | ✅ implementado e testado (e2e:audio); áudio gravado profissional: pendente |
 | Conteúdo ampliado (18 habilidades novas) | ✅ rascunho autoral testado; revisão pedagógica e BNCC: pendentes |
-| Português na jornada adaptativa (diagnóstico/plano) | pendente |
+| Português na jornada adaptativa (diagnóstico/plano/relatório) | ✅ implementado e testado (conteúdo em rascunho); mapa do professor: pendente |

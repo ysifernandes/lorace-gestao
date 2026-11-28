@@ -1,7 +1,7 @@
 // Modelo de visão do painel do aluno. TUDO é derivado dos módulos reais (motor, carteira, catálogo). Sem evidência → null (nunca número inventado).
 import { evolution } from '@edu/learning';
 import { levelTitle } from '@edu/gamification';
-import { MATH_WORLDS, PERFORMANCE_GROUPS, ALL_SKILLS, MISCONCEPTIONS } from '@edu/content-math';
+import { ALL_WORLDS as MATH_WORLDS, PERFORMANCE_GROUPS, ALL_SKILLS, MISCONCEPTIONS } from '@edu/content-math';
 import type { MasteryState } from '@edu/types';
 import type { AgeBand } from '@edu/types';
 import { ageOf, balances, bandOf, levelInfo, reportFor, skillName, type DB, type Student } from './db';
@@ -31,17 +31,19 @@ export function buildDashboard(d: DB, s: Student): DashVM {
   const needs = rep.filter((r) => r.state === 'needs_support').sort((a, c) => a.probability - c.probability);
   const focus = needs[0]; const reassess = s.practiceRounds > s.reassessRounds;
   const bandNow = bandOf(s); const teen = bandNow === 'desafiadores' || bandNow === 'estrategistas'; const T = (kid: string, older: string) => (teen ? older : kid);
+  const ptDiag = !!s.diagDone && !s.diagPt;
   const mission: Mission = !s.diagDone ? { title: T('Nova Missão!', 'Diagnóstico inicial'), text: T('Vamos descobrir o que você já sabe em Matemática, no seu ritmo?', 'Mapeie o que você já domina em Matemática. Leva poucos minutos e define o seu plano.'), cta: T('Começar agora', 'Iniciar diagnóstico'), route: '/s/session?kind=diagnostic', mascot: 'apresentando', pie: false }
     : unseen.length ? { title: 'Nova Missão!', text: T(`Descobri um jeito de te ajudar com ${skillName(MISCONCEPTIONS[unseen[0]!.id]?.skillId ?? '')}. Vamos ver?`, `Identificamos um padrão de erro em ${skillName(MISCONCEPTIONS[unseen[0]!.id]?.skillId ?? '')}. Veja a explicação antes de praticar.`), cta: T('Ver explicação', 'Ver explicação'), route: '/s/explain', mascot: 'explicando', pie: false }
     : reassess ? { title: T('Hora de mostrar!', 'Reavaliação'), text: T('Vamos ver o quanto você evoluiu desde o começo?', 'Meça sua evolução desde o diagnóstico inicial.'), cta: T('Começar agora', 'Iniciar reavaliação'), route: '/s/session?kind=reassessment', mascot: 'comemorando', pie: false }
+    : ptDiag ? { title: T('Missão de Português!', 'Diagnóstico de Português'), text: T('Agora vamos descobrir o que você já sabe de letras, palavras e histórias!', 'Mapeie sua leitura, gramática e escrita. Leva poucos minutos e entra no seu plano.'), cta: T('Começar agora', 'Iniciar diagnóstico'), route: '/s/session?kind=diagnostic&subject=portugues', mascot: 'apresentando', pie: false }
     : focus ? { title: T('Nova Missão!', 'Foco de hoje'), text: T(`Vamos fortalecer seu conhecimento em ${focus.name} de um jeito divertido?`, `Prioridade do seu plano: ${focus.name}.`), cta: T('Começar agora', 'Treinar agora'), route: '/s/session?kind=practice', mascot: 'apresentando', pie: focus.skillId.startsWith('frac') }
     : { title: T('Nova Missão!', 'Foco de hoje'), text: T('Vamos continuar avançando e revisando o que você já sabe?', 'Avance no seu plano e revise o que já domina.'), cta: T('Começar agora', 'Treinar agora'), route: '/s/session?kind=practice', mascot: 'apresentando', pie: false };
 
-  const assessed = rep.filter((r) => r.evidenceCount > 0);
+  const assessed = rep.filter((r) => r.evidenceCount > 0); const mathAssessed = assessed.filter((r) => !r.skillId.startsWith('pt.')); const ptAssessed = assessed.filter((r) => r.skillId.startsWith('pt.'));
   const mean = (xs: typeof rep) => (xs.length ? xs.reduce((a, r) => a + r.probability, 0) / xs.length : null);
   const subjects: DashVM['subjects'] = [
-    { id: 'portugues', name: 'Português', pct: null, note: 'Em breve', active: false },
-    { id: 'matematica', name: 'Matemática', pct: mean(assessed) === null ? null : Math.round(mean(assessed)! * 100), note: assessed.length ? `estimativa de ${assessed.length} habilidade(s)` : 'Faça o diagnóstico', active: true },
+    { id: 'portugues', name: 'Português', pct: mean(ptAssessed) === null ? null : Math.round(mean(ptAssessed)! * 100), note: ptAssessed.length ? `estimativa de ${ptAssessed.length} habilidade(s)` : 'Faça o diagnóstico', active: true },
+    { id: 'matematica', name: 'Matemática', pct: mean(mathAssessed) === null ? null : Math.round(mean(mathAssessed)! * 100), note: mathAssessed.length ? `estimativa de ${mathAssessed.length} habilidade(s)` : 'Faça o diagnóstico', active: true },
     { id: 'ciencias', name: 'Ciências', pct: null, note: 'Em breve', active: false },
     { id: 'historia', name: 'História', pct: null, note: 'Em breve', active: false },
     { id: 'geografia', name: 'Geografia', pct: null, note: 'Em breve', active: false },
@@ -50,6 +52,7 @@ export function buildDashboard(d: DB, s: Student): DashVM {
   const groups = PERFORMANCE_GROUPS.map((g) => { const rs = assessed.filter((r) => g.match(r.skillId)); const m = mean(rs); const conf = rs.length ? (rs.reduce((a, r) => a + r.confidence, 0) / rs.length < 0.4 ? 'baixa' : 'média') : '—'; return { id: g.id, name: g.name, pct: m === null ? null : Math.round(m * 100), n: rs.length, conf }; });
 
   const planItems: PlanItem[] = [];
+  if (s.diagDone && !s.diagPt) planItems.push({ id: 'diagpt', art: 'compass', title: 'Diagnóstico de Português: leitura, gramática e escrita', min: 15, done: false });
   if (!s.diagDone) planItems.push({ id: 'diag', art: 'compass', title: 'Diagnóstico inicial: descobrir o que você já sabe', min: 20, done: false });
   else {
     if (unseen.length || s.shownExplanations.length) planItems.push({ id: 'explain', art: 'video', title: `Entender: ${MISCONCEPTIONS[(unseen[0]?.id ?? s.shownExplanations.at(-1))!]?.label ?? 'explicação'}`, min: 15, done: unseen.length === 0 });

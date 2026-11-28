@@ -16,13 +16,14 @@ async function loginAs(label: string) { await page.goto(URL + '#/login'); await 
 async function logout() { const b = page.getByRole('button', { name: 'Sair' }); if (await b.count()) await b.first().click(); else { await page.getByRole('button', { name: 'Menu do aluno' }).click(); await page.getByRole('menuitem', { name: /Sair/ }).click(); } await page.waitForTimeout(200); }
 
 type Slips = Record<string, string>;
+const ans = (i: Item): unknown => ('options' in i ? i.options.find((o) => o.id === i.correct)?.text : 'accepted' in i ? i.accepted : i.kind === 'ordering' ? i.correctOrder : null);
 async function findItem(): Promise<Item> {
   const statement = (await page.locator('h2').first().innerText()).trim(); const cf = page.locator('div.card.flat'); const ctxT = (await cf.count()) ? await cf.first().innerText() : ''; const ctxClean = ctxT.startsWith('📖') ? ctxT.replace('📖', '').trim() : '';
   const opts = (await page.locator('[role=radio]').allInnerTexts()).map((t) => t.replace(/^[A-D]\s*/, '').trim());
   const fig = await page.evaluate(() => ({ n: document.querySelector('.fg-count')?.getAttribute('data-n') ?? null, shape: document.querySelector('.fg-shape')?.getAttribute('data-shape') ?? null, seq: document.querySelector('.fg-pattern')?.getAttribute('data-seq') ?? null }));
   const figOk = (i: Item) => { const f = i.figure; if (f?.type === 'count') return String(f.n) === fig.n; if (f?.type === 'shape') return f.shape === fig.shape; if (f?.type === 'pattern') return f.seq.join('|') === fig.seq; return fig.n === null && fig.shape === null && fig.seq === null || f?.type === 'fraction-bar'; };
   const c = bank.filter((i) => figOk(i) && i.statement === statement && (i.context ?? '') === ctxClean && (!('options' in i) || (opts.length === i.options.length && i.options.every((o) => opts.includes(o.text)))));
-  if (c.length > 1 && c.every((x) => x.skillId === c[0]!.skillId && x.kind === c[0]!.kind && JSON.stringify((x as any).accepted ?? (x as any).correct) === JSON.stringify((c[0] as any).accepted ?? (c[0] as any).correct))) return c[0]!; if (c.length !== 1) throw new Error(`item ambíguo/não encontrado: "${statement}" (${c.length})`); return c[0]!;
+  if (c.length > 1 && c.every((x) => x.skillId === c[0]!.skillId && x.kind === c[0]!.kind && JSON.stringify(ans(x)) === JSON.stringify(ans(c[0]!)))) return c[0]!; if (c.length !== 1) throw new Error(`item ambíguo/não encontrado: "${statement}" (${c.length})`); return c[0]!;
 }
 async function answerCurrent(slips: Slips) {
   const it = await findItem(); const tag = slips[it.skillId]; if (process.env.DEBUG_E2E) console.log('     kind', it.kind, it.id);
@@ -50,7 +51,10 @@ console.log('3) Explicação personalizada'); await page.getByRole('button', { n
 console.log('4) Prática focada, reavaliação e evolução'); await page.getByRole('button', { name: /vamos praticar/ }).click(); await page.waitForTimeout(300); await runSessionSafe({}); await shot('06-pratica-concluida');
 await page.getByRole('button', { name: 'Início' }).click(); await page.waitForTimeout(300); await page.getByRole('button', { name: /Começar agora/ }).click(); await page.waitForTimeout(300); await runSessionSafe({}); await shot('07-reavaliacao');
 await page.goto(URL + '#/s/progress'); await page.waitForTimeout(400); ok(await page.locator('svg[aria-label^="Gráfico de evolução"]').count() > 0, 'gráfico de evolução exibido'); await shot('08-evolucao');
-await page.goto(URL + '#/s'); await page.waitForTimeout(300); await shot('09-aluno-home-depois'); await logout();
+await page.goto(URL + '#/s'); await page.waitForTimeout(300); await shot('09-aluno-home-depois');
+console.log('4b) Diagnóstico de Português (nova matéria na jornada)'); ok(/Português/.test(await page.locator('main').innerText()), 'a missão do início passou a ser o diagnóstico de Português'); await page.getByRole('button', { name: /Começar agora/ }).click(); await page.waitForTimeout(400);
+ok(/Diagnóstico de Português/.test(await txt()), 'tela identifica o diagnóstico de Português'); const nPt = await runSessionSafe({}); ok(nPt >= 4 && nPt <= 26, `diagnóstico de Português com ${nPt} atividades`); await shot('09b-diagnostico-portugues');
+await page.goto(URL + '#/s'); await page.waitForTimeout(400); const subj = await page.locator('.ax-subj.portugues').innerText(); ok(/%/.test(subj), 'card de Português mostra estimativa vinda das evidências'); await logout();
 console.log('5) Outras faixas etárias'); const slipDavi: Slips = { 'frac.compare': 'bigger_denominator_bigger' };
 for (const [label, slips, key] of [['Aluno Davi (13)', slipDavi, '10-desafiadores'], ['Aluno Caio (6)', {}, '11-exploradores'], ['Aluna Bia (16)', { 'sub.borrow': 'smaller_from_larger' }, '12-estrategistas']] as const) {
   await loginAs(label); await page.getByRole('button', { name: /Começar agora|Iniciar diagnóstico/ }).click(); await page.waitForTimeout(250); await runSessionSafe(slips); await page.goto(URL + '#/s'); await page.waitForTimeout(300); await shot(key); await logout(); }

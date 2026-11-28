@@ -113,7 +113,7 @@ export function makeEarlyGens(mc: McFn): Record<string, Gen> {
     const target = n % 3 === 0 ? 'past' : n % 3 === 1 ? 'fut' : 'pres'; const form = { past, fut, pres }[target]!; const label = { past: 'já aconteceu', fut: 'vai acontecer', pres: 'está acontecendo agora' }[target]!;
     const wrongs = [past, fut, pres].filter((f) => f !== form); const tag = 'pt_tense_confuse';
     return mc('pt.verb.tense', n, `Em qual frase a ação ${label}?`, sent(form), [{ text: sent(wrongs[0]!), tag }, { text: sent(wrongs[1]!), tag }, { text: `Eu ${v} nunca.` }], ['Veja a terminação do verbo.', 'Passado já foi, presente é agora, futuro ainda vai ser.'], `A frase correta usa ${form}.`, r); };
-  G['pt.punct'] = (n, r) => { if (n >= 4) { const fr = ['maçã', 'pera', 'uva', 'banana']; const base = `Comprei ${fr[0]}, ${fr[1]}, ${fr[2]} e ${fr[3]}.`; return mc('pt.punct', n, 'Qual frase usa a vírgula corretamente na lista de frutas?', base, [{ text: `Comprei ${fr[0]}, ${fr[1]}, ${fr[2]}, e ${fr[3]}.`, tag: 'pt_comma_before_e' }, { text: `Comprei ${fr[0]} ${fr[1]} ${fr[2]} e ${fr[3]}.`, tag: 'pt_comma_none' }, { text: `Comprei, ${fr[0]} ${fr[1]}, ${fr[2]} e, ${fr[3]}.` }], ['Na lista, separe os itens com vírgula.', 'Antes do "e" que fecha a lista, não se usa vírgula.'], 'Vírgula separa itens; antes do "e" final não vai vírgula.', r); }
+  G['pt.punct'] = (n, r) => { if (n >= 4) { const L = n === 4 ? { w: 'frutas', v: 'Comprei', it: ['maçã', 'pera', 'uva', 'banana'] } : { w: 'animais', v: 'Vi', it: ['gato', 'cachorro', 'coelho', 'peixe'] }; const f = L.it; const base = `${L.v} ${f[0]}, ${f[1]}, ${f[2]} e ${f[3]}.`; return mc('pt.punct', n, `Qual frase usa a vírgula corretamente na lista de ${L.w}?`, base, [{ text: `${L.v} ${f[0]}, ${f[1]}, ${f[2]}, e ${f[3]}.`, tag: 'pt_comma_before_e' }, { text: `${L.v} ${f[0]} ${f[1]} ${f[2]} e ${f[3]}.`, tag: 'pt_comma_none' }, { text: `${L.v}, ${f[0]} ${f[1]}, ${f[2]} e, ${f[3]}.` }], ['Na lista, separe os itens com vírgula.', 'Antes do "e" que fecha a lista, não se usa vírgula.'], 'Vírgula separa itens; antes do "e" final não vai vírgula.', r); }
     const typ = (['q', 's', 'e'] as const)[n % 3]!; const text = pick(r, PUNCT[typ]); const ans = { q: '?', s: '.', e: '!' }[typ]; const wrongs = ['.', '?', '!', '…'].filter((x) => x !== ans);
     return mc('pt.punct', n, `Que sinal completa a frase? "${text}__"`, ans, wrongs.map((w) => ({ text: w, tag: w === '.' ? 'pt_punct_period_always' : undefined })), ['Leia a frase com a voz certa: pergunta, afirmação ou surpresa.', typ === 'q' ? 'Perguntamos algo.' : typ === 'e' ? 'Mostra surpresa ou emoção.' : 'Conta uma informação.'], `A frase pede "${ans}".`, r); };
   G['pt.synonym'] = (n, r) => { const [w, syn, ant, o1, o2] = SYN[(n * 2 + ri(r, 0, 1)) % SYN.length]!; const wantAnt = n >= 3;
@@ -154,6 +154,8 @@ export const EARLY_MISCONCEPTIONS: [string, string, 'conceptual' | 'procedural' 
   ['pt_punct_period_always', 'pt.punct', 'conceptual', 'Usou ponto final em tudo', 'Não distinguiu pergunta, afirmação e exclamação.'],
   ['pt_comma_before_e', 'pt.punct', 'procedural', 'Colocou vírgula antes do "e" final', 'Aplicou regra de outra língua ou do ritmo da fala.'],
   ['pt_comma_none', 'pt.punct', 'procedural', 'Omitiu as vírgulas da lista', 'Não separou os itens da enumeração.'],
+  ['pt_spell_single_s', 'pt.spell.rules', 'conceptual', 'Usou um só "s" entre vogais', 'Escreveu "s" onde o som forte pede "ss" (ex.: "paseio").'],
+  ['pt_spell_single_r', 'pt.spell.rules', 'conceptual', 'Usou um só "r" onde o som forte pede "rr"', 'Escreveu "r" entre vogais para o som forte (ex.: "cachoro").'],
   ['pt_synonym_antonym', 'pt.synonym', 'conceptual', 'Confundiu sinônimo com antônimo', 'Trocou "parecido" por "contrário".'],
 ];
 
@@ -190,5 +192,7 @@ export const earlyExplanations = (V: V): Record<string, ReturnType<V>[]> => ({
   pt_punct_period_always: [V('passo_a_passo', 'Cada frase tem seu sinal', 'Pergunta termina em ? , afirmação termina em . e surpresa ou emoção termina em !.')],
   pt_comma_before_e: [V('passo_a_passo', 'Antes do "e", sem vírgula', 'Na lista, a vírgula separa os itens e o "e" já faz a ligação final: "maçã, pera e uva".')],
   pt_comma_none: [V('passo_a_passo', 'Separe os itens', 'Quando há uma lista, use vírgula entre os itens para a leitura ficar clara.')],
+  pt_spell_single_s: [V('passo_a_passo', 'Entre vogais, "ss"', 'Quando o "s" fica entre duas vogais e tem som de "s" forte, escrevemos "ss": passeio, passarinho. Um só "s" entre vogais soa como "z" (casa, rosa).')],
+  pt_spell_single_r: [V('passo_a_passo', 'Entre vogais, "rr"', 'O som forte do "r" no meio da palavra, entre vogais, escreve-se "rr": carroça, cachorro. No começo da palavra, um só "r" já tem som forte (rato).')],
   pt_synonym_antonym: [V('passo_a_passo', 'Parecido ou contrário?', 'Sinônimo é palavra de significado parecido (grande → enorme). Antônimo é o contrário (grande → pequeno). Releia o que a pergunta pede.')],
 });

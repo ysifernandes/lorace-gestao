@@ -75,3 +75,11 @@ Feedback: jogos "infantis" demais para 11+; é preciso identificar a idade e ada
 - A voz do navegador não funcionava nos aparelhos do usuário → fala agora vem de **clipes pré-gravados (ElevenLabs, 137 clipes, ≈0,7 MB)**, encadeados por um planejador de frases (frases-modelo + palavras + números + letras). Fallback: voz do aparelho. Ver docs/AUDIO.md.
 - Jogos 5–7 repetem um conjunto finito de variações (`AUDIO_POOL`), para que toda fala possível esteja gravada. "Quantas peixes" corrigido para "Quantos peixes".
 - Mascote fala os reforços ("Isso! Mandou muito bem!"…) para a faixa 5–7. `audio.test.ts` garante cobertura total; `e2e:audio` simula aparelho sem voz.
+
+## 0.7.0 — Português na jornada adaptativa
+- **Jornada com duas matérias**: diagnóstico próprio de Português (`/s/session?kind=diagnostic&subject=portugues`), com teto de 26 itens **por matéria**; depois do diagnóstico de Matemática a missão do início vira o de Português; plano, prática, reavaliação, relatório, snapshots e card "Português" do painel passam a incluir as duas matérias. Mundos de Português (Vila das Letras, Floresta das Histórias, Ilha da Gramática, Oficina de Escrita) e grupos de desempenho.
+- **Conteúdo**: +26 itens de Português (4 textos curtos, vocabulário, concordância, ordenar frases, ortografia) e 2 equívocos de ortografia; grafo: leitura/ortografia dependem de sílabas. Banco: 49 habilidades, 299 itens, 83 equívocos.
+- **Correção**: gráfico de evolução quebrava quando um snapshot não tinha a habilidade (snapshot só de Português) — achado pelo novo passo 4b do `e2e`.
+- **Teste**: 136 unitários; `e2e` cobre o diagnóstico de Português pela interface.
+- Pendente: mapa do professor/gestor ainda só tem colunas de Matemática; jogos de Português para 8–17; Ciências, História, Geografia e Inglês.
+

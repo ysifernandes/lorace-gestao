@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MISCONCEPTIONS, EXPLANATIONS, MATH_WORLDS } from '@edu/content-math';
+import { MISCONCEPTIONS, EXPLANATIONS, ALL_WORLDS as MATH_WORLDS } from '@edu/content-math';
 import { useDB, balances, skillName, reportFor } from '../store/db';
 import { buildDashboard, fmtMinutes, type MapNode } from '../store/dashboard';
 import { Axolotl } from '../ui/axolotl';
@@ -16,15 +16,15 @@ export function Estudar() {
   const { d, s } = useStudent(); const vm = buildDashboard(d, s); const nav = useNavigate(); const rep = new Map(reportFor(s).map((r) => [r.skillId, r]));
   return <div className="ax-page"><Head title="Estudar" mascot="estudando"><p className="ax-muted">Escolha um minigame ou uma missão. Os mundos abrem conforme as suas evidências de aprendizagem.</p></Head>
     <h2>Minigames</h2><GamesHub />
-    <div className="ax-list">{[['ArtCalc', 'Matemática', true], ['ArtBook', 'Português', false], ['ArtFlask', 'Ciências', false], ['ArtMuseum', 'História', false]].map(([k, n, on]) => <div key={n as string} className="ax-item">{k === 'ArtCalc' ? <ArtCalc size={48} /> : k === 'ArtBook' ? <ArtBook size={48} /> : k === 'ArtFlask' ? <ArtFlask size={48} /> : <ArtMuseum size={48} />}<div className="grow"><b>{n}</b><small>{on ? 'Jornada completa disponível' : 'Em breve'}</small></div>{on ? <span className="ax-badge ok">disponível</span> : <span className="ax-badge">em breve</span>}</div>)}</div>
-    <div className="row"><Btn onClick={() => nav('/s/session?kind=diagnostic')} disabled={s.diagDone}>{s.diagDone ? 'Diagnóstico concluído' : 'Fazer diagnóstico'}</Btn><Btn onClick={() => nav('/s/session?kind=practice')} disabled={!s.diagDone}>Praticar</Btn><Btn variant="ghost" onClick={() => nav('/s/session?kind=reassessment')} disabled={s.practiceRounds <= s.reassessRounds}>Reavaliar</Btn></div>
+    <div className="ax-list">{[['ArtCalc', 'Matemática', true], ['ArtBook', 'Português', true], ['ArtFlask', 'Ciências', false], ['ArtMuseum', 'História', false]].map(([k, n, on]) => <div key={n as string} className="ax-item">{k === 'ArtCalc' ? <ArtCalc size={48} /> : k === 'ArtBook' ? <ArtBook size={48} /> : k === 'ArtFlask' ? <ArtFlask size={48} /> : <ArtMuseum size={48} />}<div className="grow"><b>{n}</b><small>{on ? 'Jornada completa disponível' : 'Em breve'}</small></div>{on ? <span className="ax-badge ok">disponível</span> : <span className="ax-badge">em breve</span>}</div>)}</div>
+    <div className="row"><Btn onClick={() => nav('/s/session?kind=diagnostic')} disabled={s.diagDone}>{s.diagDone ? 'Diagnóstico concluído' : 'Fazer diagnóstico'}</Btn><Btn onClick={() => nav('/s/session?kind=diagnostic&subject=portugues')} disabled={!!s.diagPt}>{s.diagPt ? 'Português: diagnóstico concluído' : 'Diagnóstico de Português'}</Btn><Btn onClick={() => nav('/s/session?kind=practice')} disabled={!s.diagDone}>Praticar</Btn><Btn variant="ghost" onClick={() => nav('/s/session?kind=reassessment')} disabled={s.practiceRounds <= s.reassessRounds}>Reavaliar</Btn></div>
     {MATH_WORLDS.map((w) => <div key={w.id} className="ax-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}><div className="row"><b className="grow">{w.name}</b><small>{w.theme}</small></div><div className="row">{w.skillIds.map((id) => { const r = rep.get(id)!; const locked = vm.world.id === w.id ? (vm.world.nodes.find((n: MapNode) => n.skillId === id)?.status === 'locked') : false; return <span key={id} title={r.recommendation}>{locked ? <span className="ax-badge warn"><ILock size={14} /> {r.name}</span> : <StateBadge s={r.state} kid />} <small>{r.name}</small></span>; })}</div></div>)}</div>;
 }
 export function Missoes() {
   const { d, s } = useStudent(); const nav = useNavigate(); const vm = buildDashboard(d, s); const plans = d.reinforcement.filter((r) => r.studentId === s.id); const exams = d.exams.filter((e) => e.studentId === s.id);
   const items: { t: string; sub: string; done: boolean; go?: string }[] = [
     { t: 'Diagnóstico inicial', sub: 'Descobrir o que você já sabe', done: s.diagDone, go: '/s/session?kind=diagnostic' },
-    ...vm.plan.items.filter((p) => p.id !== 'diag').map((p) => ({ t: p.title, sub: `${p.min} min (estimativa)`, done: p.done, go: p.id === 'explain' ? '/s/explain' : p.id === 'practice' ? '/s/session?kind=practice' : '/s/session?kind=reassessment' })),
+    ...vm.plan.items.filter((p) => p.id !== 'diag').map((p) => ({ t: p.title, sub: `${p.min} min (estimativa)`, done: p.done, go: p.id === 'diagpt' ? '/s/session?kind=diagnostic&subject=portugues' : p.id === 'explain' ? '/s/explain' : p.id === 'practice' ? '/s/session?kind=practice' : '/s/session?kind=reassessment' })),
     ...plans.map((p) => ({ t: `Reforço da professora: ${p.skillIds.map(skillName).join(', ')}`, sub: p.note || `${p.count} atividades`, done: false, go: '/s/session?kind=practice' })),
     ...exams.map((e) => ({ t: `Preparar: ${e.title}`, sub: new Date(e.date + 'T12:00').toLocaleDateString('pt-BR'), done: false, go: '/s/session?kind=practice' })),
   ];
