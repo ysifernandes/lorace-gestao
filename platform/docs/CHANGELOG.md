@@ -65,3 +65,8 @@ Feedback: jogos "infantis" demais para 11+; é preciso identificar a idade e ada
 - **Motor**: diagnóstico com teto de 26; habilidades novas ligadas ao grafo. Teste da jornada simula aluno de 11 anos (targets por idade).
 - **Testes**: 126 unitários; novo `e2e:audio`.
 - Limitações: voz do navegador (não gravada); Português ainda fora da jornada adaptativa; conteúdo em rascunho sem revisão profissional.
+
+## 0.6.1 — voz e celular (correção)
+- Voz: módulo único (`ui/figures.tsx`) com voz pt-BR escolhida explicitamente, referência viva da fala (bug do Chrome), `cancel` seguido de atraso, desbloqueio em gesto (`primeSpeech`, necessário no iOS/Android), sem fala duplicada, efeitos sonoros por Web Audio (toque/acerto/tentar de novo) e aviso na tela quando o aparelho não tem voz. Antes: fala disparada só por efeito (bloqueada no celular) e sem aviso.
+- Celular (≤560px): alternativas sem texto vazando (alto-falante no canto), botão "Pronto!" fixo acima da navegação, cabeçalho compacto sem sobrepor o menu do usuário, figuras menores. `e2e:audio` cobre 360×640 e 390×844 com toque.
+- Limite: o teste usa um espião da voz; **som real só dá para validar num aparelho**.

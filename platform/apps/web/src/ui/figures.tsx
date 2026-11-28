@@ -1,16 +1,42 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Figure } from '@edu/content-math';
 import { tokenName } from '@edu/content-math';
 import { ISpeaker } from './art';
 
-/* ---------- voz do aparelho (Web Speech API). Não é áudio gravado: depende das vozes instaladas. ---------- */
-export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
-export function speak(text: string, rate = 0.85) { try { if (!canSpeak()) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; u.rate = rate; speechSynthesis.speak(u); } catch { /* sem voz */ } }
+/* ---------- voz do aparelho (Web Speech API). Não é áudio gravado: depende das vozes instaladas no aparelho/navegador. ---------- */
+export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+let keep: SpeechSynthesisUtterance[] = []; // referência viva: o Chrome pode coletar a fala antes de terminar e ficar mudo
+let last = { t: '', at: 0 };
+const pickVoice = (): SpeechSynthesisVoice | null => { try { const v = speechSynthesis.getVoices(); return v.find((x) => /^pt[-_]BR/i.test(x.lang)) ?? v.find((x) => /^pt/i.test(x.lang)) ?? null; } catch { return null; } };
+export function speak(text: string, rate = 0.85): boolean {
+  if (!canSpeak() || !text.trim()) return false;
+  const now = Date.now(); if (text === last.t && now - last.at < 700) return true; last = { t: text, at: now }; // evita fala duplicada (clique + efeito)
+  try {
+    const go = () => { const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); u.lang = v?.lang ?? 'pt-BR'; if (v) u.voice = v; u.rate = rate; u.pitch = 1.05; u.volume = 1; keep.push(u); const done = () => { keep = keep.filter((x) => x !== u); }; u.onend = done; u.onerror = done; try { speechSynthesis.resume(); } catch { /* nada */ } speechSynthesis.speak(u); };
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 90); } else go(); // cancel+speak imediatos falham em alguns Chrome
+    return true;
+  } catch { return false; }
+}
+/** Chamar DENTRO de um toque do usuário: destrava a voz no iOS/Android, que só falam depois de um gesto. */
+export function primeSpeech() { try { if (!canSpeak()) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { /* nada */ } }
 export const stopSpeaking = () => { try { if (canSpeak()) speechSynthesis.cancel(); } catch { /* nada */ } };
+/** 'ok' = há vozes; 'sem-voz' = nenhuma voz disponível (aparelho sem texto-para-voz ou navegador bloqueando). */
+export function useVoiceStatus(): 'ok' | 'sem-voz' | 'sem-suporte' {
+  const [st, setSt] = useState<'ok' | 'sem-voz' | 'sem-suporte'>(canSpeak() ? 'ok' : 'sem-suporte');
+  useEffect(() => { if (!canSpeak()) return; const check = () => { try { setSt(speechSynthesis.getVoices().length ? 'ok' : 'sem-voz'); } catch { setSt('sem-voz'); } }; const t = setTimeout(check, 1600); speechSynthesis.addEventListener?.('voiceschanged', check); return () => { clearTimeout(t); speechSynthesis.removeEventListener?.('voiceschanged', check); }; }, []);
+  return st;
+}
+/** Efeitos sonoros curtos (Web Audio): confirmam que o som do aparelho está ligado mesmo sem voz instalada. */
+let ctx: AudioContext | null = null;
+export function tone(kind: 'tap' | 'ok' | 'try') {
+  try { const AC = (window as any).AudioContext ?? (window as any).webkitAudioContext; if (!AC) return; ctx = ctx ?? new AC(); if (ctx!.state === 'suspended') void ctx!.resume();
+    const seq = kind === 'ok' ? [[660, 0], [880, 0.12], [1320, 0.24]] : kind === 'try' ? [[330, 0], [294, 0.12]] : [[520, 0]]; const c = ctx!;
+    for (const [f, d] of seq as [number, number][]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, c.currentTime + d); g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + d + 0.2); o.connect(g); g.connect(c.destination); o.start(c.currentTime + d); o.stop(c.currentTime + d + 0.22); } } catch { /* sem áudio */ }
+}
 
 export function SpeakBtn({ text, label = 'Ouvir', big = false, small = false }: { text: string; label?: string; big?: boolean; small?: boolean }) {
   if (!canSpeak()) return null;
-  return <button type="button" className={`ax-speak ${big ? 'big' : ''} ${small ? 'sm' : ''}`} onClick={(e) => { e.stopPropagation(); speak(text); }} aria-label={`${label}: ${text}`}><ISpeaker size={small ? 20 : big ? 30 : 22} />{!small && <span> {label}</span>}</button>;
+  return <button type="button" className={`ax-speak ${big ? 'big pulse' : ''} ${small ? 'sm' : ''}`} onClick={(e) => { e.stopPropagation(); primeSpeech(); speak(text); tone('tap'); }} aria-label={`${label}: ${text}`}><ISpeaker size={small ? 20 : big ? 30 : 22} />{!small && <span> {label}</span>}</button>;
 }
 
 /* ---------- objetos para contar ---------- */

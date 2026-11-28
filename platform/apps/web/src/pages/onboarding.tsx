@@ -1,3 +1,4 @@
+import { primeSpeech, speak } from '../ui/figures';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ageOf, bandOf, INTERESTS, setProfile, type Maturity } from '../store/db';
@@ -14,7 +15,7 @@ const MAT: { id: Maturity; t: string; d: string; emoji: string }[] = [
 export function Onboarding() {
   const { s } = useStudent(); const nav = useNavigate(); const age = ageOf(s); const young = age < 8; const [step, setStep] = useState(0); const [picked, setPicked] = useState<string[]>(s.interests.filter((i) => INTERESTS.some((x) => x[0] === i)));
   const [mat, setMat] = useState<Maturity>(s.maturity ?? 'padrao'); const band = bandOf({ ...s, maturity: mat }); const teen = band === 'desafiadores' || band === 'estrategistas';
-  const say = (t: string) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; speechSynthesis.speak(u); } catch { /* sem voz */ } };
+  const say = (t: string) => { primeSpeech(); speak(t); };
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < 3 ? [...picked, id] : picked);
   const finish = () => { setProfile(s.id, { interests: picked, maturity: young ? 'padrao' : mat, onboarded: true }); nav('/s', { replace: true }); };
   const title = step === 0 ? (teen ? 'Quais temas você curte?' : 'Do que você mais gosta?') : 'Como você prefere os desafios?';

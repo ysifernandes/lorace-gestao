@@ -9,7 +9,7 @@ const ok = (c: boolean, m: string) => { console.log(`${c ? '  ✔' : '  ✘'} ${
 const browser = await chromium.launch(); const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); page.setDefaultTimeout(6000);
 const errors: string[] = []; page.on('pageerror', (e: Error) => errors.push(e.message)); page.on('console', (m: any) => m.type() === 'error' && errors.push(m.text()));
 await page.addInitScript(() => { (window as any).__said = []; const synth = { speak: (u: any) => (window as any).__said.push(u.text), cancel: () => {}, getVoices: () => [] }; Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true }); (window as any).SpeechSynthesisUtterance = function (this: any, t: string) { this.text = t; }; });
-const said = () => page.evaluate(() => (window as any).__said as string[]);
+const said = () => page.evaluate(() => ((window as any).__said as string[]).filter((t) => t.trim()));
 await page.goto(URL + '#/login'); await page.getByRole('button', { name: 'Aluno Caio (6)' }).click(); await page.waitForTimeout(700);
 
 console.log('1) Central de jogos de 5–7'); await page.goto(URL + '#/s/jogos'); await page.waitForTimeout(600);
@@ -18,8 +18,8 @@ ok((await page.locator('.gm-art svg').count()) === 4 && !/[\u{1F300}-\u{1FAFF}]/
 
 for (const [g, label] of [['contagem', 'Fazenda dos Números'], ['sons', 'Rua dos Sons'], ['formas', 'Formas e Padrões']] as [GameId, string][]) {
   console.log(`2) ${label}`); await page.goto(URL + `#/s/jogos/${g}`); await page.waitForTimeout(900); const rounds = roundsFor(g, 1);
-  const first = (await said()).length; ok(first >= 1 && (await said()).at(-1)!.length > 8, 'a pergunta é falada automaticamente ao abrir a rodada'); ok((await page.getByRole('button', { name: /^Ouvir de novo/ }).count()) === 1, 'botão "Ouvir de novo" presente');
-  await page.getByRole('button', { name: /^Ouvir de novo/ }).click(); ok((await said()).length === first + 1, 'tocar em "Ouvir de novo" repete a fala');
+  const first = (await said()).length; ok(first >= 1 && (await said()).at(-1)!.length > 8, 'a pergunta é falada automaticamente ao abrir a rodada'); ok((await page.getByRole('button', { name: /^Ouvir a pergunta/ }).count()) === 1, 'botão "Ouvir a pergunta" presente');
+  await page.waitForTimeout(900); await page.getByRole('button', { name: /^Ouvir a pergunta/ }).click(); ok((await said()).length === first + 1, 'tocar em "Ouvir a pergunta" repete a fala');
   for (let i = 0; i < rounds.length; i++) {
     const it: any = rounds[i]!.item; const right = it.options.find((o: any) => o.id === it.correct).text; const wrong = it.options.find((o: any) => o.id !== it.correct).text;
     const radios = page.locator('[role=radio]'); const texts = (await radios.allInnerTexts()).map((t: string) => t.replace(/opção \d+/g, '').trim().split('\n')[0]!.trim());
@@ -39,6 +39,17 @@ console.log('3) Evidências e acessibilidade'); await page.goto(URL + '#/s/progr
 for (const [w, h] of [[1280, 900], [390, 844]] as const) { await page.setViewportSize({ width: w, height: h }); await page.goto(URL + '#/s/jogos/formas'); await page.waitForTimeout(700); await page.addScriptTag({ content: axeSrc }); const res = await page.evaluate(async () => (await (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((v: any) => `${v.id}:${v.impact}`)); ok(res.length === 0, `${w}px: axe WCAG A/AA sem violações${res.length ? ' → ' + res.join(',') : ''}`);
   const over = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1); ok(!over, `${w}px: sem rolagem horizontal`); }
 await page.setViewportSize({ width: 1280, height: 900 });
+
+console.log('3b) Celular: 360×640 e 390×844 (touch)'); const mctx = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); const mp = await mctx.newPage(); mp.setDefaultTimeout(6000);
+await mp.addInitScript(() => { (window as any).__said = []; Object.defineProperty(window, 'speechSynthesis', { value: { speak: (u: any) => (window as any).__said.push(u.text), cancel: () => {}, getVoices: () => [] }, configurable: true }); (window as any).SpeechSynthesisUtterance = function (this: any, t: string) { this.text = t; }; });
+await mp.goto(URL + '#/login'); await mp.getByRole('button', { name: 'Aluno Caio (6)' }).click(); await mp.waitForTimeout(700);
+for (const [w, h] of [[360, 640], [390, 844]] as const) { await mp.setViewportSize({ width: w, height: h });
+  for (const g of ['contagem', 'sons', 'formas']) { await mp.goto(URL + `#/s/jogos/${g}`); await mp.waitForTimeout(900);
+    const m = await mp.evaluate(() => { const bad: string[] = []; document.querySelectorAll('.gm-opt').forEach((b) => { const r = b.getBoundingClientRect(); const t = b.querySelector('.gm-opt-t, small') as HTMLElement | null; if (r.right > window.innerWidth + 1 || r.left < -1) bad.push('fora da tela'); if (t && t.scrollWidth > t.clientWidth + 1) bad.push('texto vaza'); }); const go = document.querySelector('.gm-go') as HTMLElement; const gr = go.getBoundingClientRect(); const nav = document.querySelector('.ax-bottom, .ax-bnav, nav[aria-label*="inferior" i]') as HTMLElement | null; return { bad, over: document.documentElement.scrollWidth > window.innerWidth + 1, goVisible: gr.top >= 0 && gr.bottom <= window.innerHeight, goOverNav: nav ? gr.bottom > nav.getBoundingClientRect().top + 1 : false }; });
+    ok(m.bad.length === 0 && !m.over, `${w}px ${g}: alternativas dentro da tela, texto sem vazar, sem rolagem lateral${m.bad.length ? ' → ' + m.bad.join(',') : ''}`); ok(m.goVisible && !m.goOverNav, `${w}px ${g}: botão "Pronto!" alcançável sem ficar atrás da navegação`);
+    ok((await mp.getByRole('button', { name: /^Ouvir a pergunta/ }).isVisible()) && /voz/i.test(await mp.locator('.gm-novoice').innerText()), `${w}px ${g}: sem voz instalada o app avisa em vez de ficar mudo`); }
+  await mp.goto(URL + '#/s/jogos'); await mp.waitForTimeout(500); ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), `${w}px: central de jogos sem rolagem lateral`); }
+await mp.screenshot({ path: `${OUT}/mobile-hub.png` }); await mctx.close();
 
 console.log('4) Diagnóstico de 5–7 com figuras e voz'); await page.goto(URL + '#/s/session?kind=diagnostic'); await page.waitForTimeout(700); const q = await page.locator('h2').first().innerText(); ok(q.length > 5, `primeira pergunta: "${q}"`); ok((await page.getByRole('button', { name: /^Ouvir/ }).count()) >= 1, 'botão Ouvir também no diagnóstico');
 ok(errors.length === 0, `sem erros de console/JS (${errors.length}${errors[0] ? ': ' + errors[0].slice(0, 90) : ''})`);

@@ -8,7 +8,7 @@ import { Axolotl, type MascotState } from '../ui/axolotl';
 import { Btn } from '../ui';
 import { useStudent } from '../pages/student';
 import { BILLS, CTX, ctxOf, roundsFor, starsFor, type DetectiveView, type EscapeView, type FinView, type LabView, type MarketView, type PizzaView, type PlacarView, type Round, type SentenceView } from './logic';
-import { ItemFigure, ShapeSvg, SpeakBtn, parseTokenName, speak, stopSpeaking } from '../ui/figures';
+import { ItemFigure, ShapeSvg, SpeakBtn, parseTokenName, primeSpeech, speak, stopSpeaking, tone, useVoiceStatus } from '../ui/figures';
 import { ISpeaker } from '../ui/art';
 import { gameById, gameForSkill, gamesForBand, labelFor } from './registry';
 
@@ -118,13 +118,15 @@ function PlacarBoard({ round, locked, submit }: BoardProps<PlacarView>) {
 
 /* ---------- Jogos áudio-primeiro (5–7): pergunta falada, figura grande, alternativas que se ouvem ao tocar ---------- */
 function AudioBoard({ round, locked, submit }: BoardProps<{ kind: 'audio' }>) {
-  const it = round.item as Extract<Item, { options: unknown }>; const [sel, setSel] = useState<string>(); const [claps, setClaps] = useState(0); const syl = it.skillId === 'pt.syllable';
-  useEffect(() => { const t = setTimeout(() => speak(`${it.spoken ?? it.statement}`), 350); return () => { clearTimeout(t); stopSpeaking(); }; }, [it.id]);
-  const text = (o: { text: string }) => o.text;
-  return <div className="gm-board gm-audio"><p className="gm-ask">{it.statement}</p><SpeakBtn big text={it.spoken ?? it.statement} label="Ouvir de novo" />
+  const it = round.item as Extract<Item, { options: unknown }>; const [sel, setSel] = useState<string>(); const [claps, setClaps] = useState(0); const syl = it.skillId === 'pt.syllable'; const voice = useVoiceStatus();
+  useEffect(() => { const t = setTimeout(() => speak(`${it.spoken ?? it.statement}`), 250); return () => { clearTimeout(t); stopSpeaking(); }; }, [it.id]);
+  const pat = it.figure?.type === 'pattern';
+  return <div className="gm-board gm-audio"><p className="gm-ask">{it.statement}</p><SpeakBtn big text={it.spoken ?? it.statement} label="Ouvir a pergunta" />
+    {voice !== 'ok' && <p className="gm-novoice" role="status">{voice === 'sem-suporte' ? 'Este navegador não tem voz. Peça a um adulto para ler a pergunta ou abra no Chrome/Safari.' : 'Não achei uma voz neste aparelho. Peça a um adulto para ligar o texto-para-voz do sistema (Configurações → Acessibilidade) e o volume.'}</p>}
     <ItemFigure figure={it.figure} />
-    {syl && <button type="button" className="gm-drum" onClick={() => { setClaps(claps + 1); speak('pá', 1.4); }} aria-label={`Bater palmas nas sílabas. Palmas: ${claps}`}><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden><ellipse cx="16" cy="10" rx="12" ry="5" fill="#fff" /><path d="M4 10v11c0 3 5 5 12 5s12-2 12-5V10c0 3-5 5-12 5S4 13 4 10z" fill="#ffd9c2" /><path d="M9 15l3 9M16 16v10M23 15l-3 9" stroke="#ff5e7a" strokeWidth="2" /><path d="M22 2l-6 8M10 2l6 8" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" /></svg> Bata palmas <output>{claps}</output></button>}
-    <div className="gm-big" role="radiogroup" aria-label="Alternativas">{it.options.map((o, i) => <button key={o.id} type="button" role="radio" aria-checked={sel === o.id} disabled={locked} className={`gm-opt ${sel === o.id ? 'sel' : ''}`} onClick={() => { setSel(o.id); speak(text(o)); }}>{it.figure?.type === 'pattern' && parseTokenName(o.text) ? <><ShapeSvg shape={parseTokenName(o.text)!.shape} color={parseTokenName(o.text)!.color} size={64} /><small>{text(o)}</small></> : <span>{text(o)}</span>}<span className="ax-speak sm" aria-hidden><ISpeaker size={18} /></span><small className="sr-only">opção {i + 1}</small></button>)}</div>
+    {syl && <button type="button" className="gm-drum" onClick={() => { setClaps(claps + 1); tone('tap'); }} aria-label={`Bater palmas nas sílabas. Palmas: ${claps}`}><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden><ellipse cx="16" cy="10" rx="12" ry="5" fill="#fff" /><path d="M4 10v11c0 3 5 5 12 5s12-2 12-5V10c0 3-5 5-12 5S4 13 4 10z" fill="#ffd9c2" /><path d="M9 15l3 9M16 16v10M23 15l-3 9" stroke="#ff5e7a" strokeWidth="2" /><path d="M22 2l-6 8M10 2l6 8" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" /></svg> Bata palmas <output>{claps}</output></button>}
+    <div className={`gm-big ${pat ? 'pat' : ''}`} role="radiogroup" aria-label="Alternativas">{it.options.map((o, i) => { const tk = pat ? parseTokenName(o.text) : null; return <button key={o.id} type="button" role="radio" aria-checked={sel === o.id} disabled={locked} className={`gm-opt ${sel === o.id ? 'sel' : ''}`} onClick={() => { setSel(o.id); primeSpeech(); tone('tap'); speak(o.text); }}>
+      {tk ? <><ShapeSvg shape={tk.shape} color={tk.color} size={56} /><small>{o.text}</small></> : <span className="gm-opt-t">{o.text}</span>}<span className="ax-speak sm gm-opt-s" aria-hidden><ISpeaker size={16} /></span><small className="sr-only">opção {i + 1}</small></button>; })}</div>
     <GoBtn disabled={locked || !sel} onClick={() => sel && submit({ choice: sel })}>Pronto!</GoBtn></div>;
 }
 
@@ -146,9 +148,9 @@ function GamePage() {
     let ok: boolean; let gain = 0;
     if (!recorded) { const r = answerGame(s.id, round.item, resp, hints); ok = r.grade.correct; gain = r.xp; setRecorded(true); setFirst([...first, ok]); setTotalHints(totalHints + hints); setXp(xp + r.xp); }
     else ok = gradeLocal(round.item, resp); // nova tentativa após o erro: só pratica, não gera evidência
-    setState({ ok, xp: gain });
+    setState({ ok, xp: gain }); tone(ok ? 'ok' : 'try');
   };
-  const next = () => { if (i + 1 >= rounds.length) { const st = starsFor(first.filter(Boolean).length, rounds.length, totalHints); setStars(st); finishGame(s.id, game.id, st); setDone(true); } else { setI(i + 1); setAttempt(0); setState(null); setRecorded(false); setHints(0); } };
+  const next = () => { primeSpeech(); if (i + 1 >= rounds.length) { const st = starsFor(first.filter(Boolean).length, rounds.length, totalHints); setStars(st); finishGame(s.id, game.id, st); setDone(true); } else { setI(i + 1); setAttempt(0); setState(null); setRecorded(false); setHints(0); } };
   const lab = labelFor(game, band);
   if (done) return <div className="ax-page gm-done" data-teen={teen || undefined}><Confetti n={teen ? 18 : 36} /><Axolotl state="comemorando" size={teen ? 96 : 170} cap={!teen} /><h1>{lab.name}: {teen ? 'partida concluída' : 'missão cumprida!'}</h1><div className="gm-stars" role="img" aria-label={`${stars} de 3 estrelas`}>{[1, 2, 3].map((n) => <span key={n} className={n <= stars ? 'on' : ''}>★</span>)}</div>
     <p>Você acertou de primeira <b>{first.filter(Boolean).length}</b> de {rounds.length} e ganhou <b>{xp} XP</b>. {teen ? 'O resultado atualiza o seu mapa de habilidades.' : 'Cada tentativa ajuda o Aprendix a conhecer o que você já sabe.'}</p><p className="ax-muted">{teen ? 'As estrelas consideram acertos de primeira e autonomia (sem dicas).' : 'Estrelas premiam o esforço: terminar já vale uma!'}</p>
@@ -171,7 +173,7 @@ export function GamesHub({ compact = false }: { compact?: boolean }) {
   const weak = Object.values(s.learner.hypotheses).filter((h) => h.status !== 'discarded').map((h) => h.skillId); const rec = weak.map((w) => gameForSkill(w, band)?.id).find(Boolean);
   const card = (g: (typeof main)[number]) => { const st = s.games?.[g.id]; const L = labelFor(g, band); return <article key={g.id} className="gm-card" style={{ ['--g1' as string]: g.from, ['--g2' as string]: g.to }}>
     {rec === g.id && <span className="gm-ribbon">Para você</span>}<div className="gm-art" aria-hidden><GameArt id={g.id} /></div><div className="gm-info"><b>{L.name}</b><small>{L.tagline}</small><span className="gm-tag">{g.subject}</span>
-      <div className="gm-foot"><span className="gm-stars sm" role="img" aria-label={`${st?.bestStars ?? 0} de 3 estrelas`}>{[1, 2, 3].map((n) => <span key={n} className={n <= (st?.bestStars ?? 0) ? 'on' : ''}>★</span>)}</span><button onClick={() => nav(`/s/jogos/${g.id}`)}>Jogar ▶</button></div></div></article>; };
+      <div className="gm-foot"><span className="gm-stars sm" role="img" aria-label={`${st?.bestStars ?? 0} de 3 estrelas`}>{[1, 2, 3].map((n) => <span key={n} className={n <= (st?.bestStars ?? 0) ? 'on' : ''}>★</span>)}</span><button onClick={() => { primeSpeech(); tone('tap'); nav(`/s/jogos/${g.id}`); }}>Jogar ▶</button></div></div></article>; };
   const cls = `gm-hub ${compact ? 'compact' : ''} ${teen ? 'teen' : ''}`;
   return <div className="gm-sections"><div className={cls}>{main.map(card)}</div>{!compact && base.length > 0 && <><h2 className="gm-sub">Treino de base</h2><p className="ax-muted gm-subp">Revise o que o diagnóstico mostrar que precisa de reforço, com situações rápidas e diretas.</p><div className={cls}>{base.map(card)}</div></>}</div>;
 }

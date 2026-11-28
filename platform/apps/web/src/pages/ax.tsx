@@ -1,3 +1,4 @@
+import { primeSpeech, speak, tone } from '../ui/figures';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { brand } from '@edu/brand';
@@ -59,7 +60,7 @@ const TIPS = ['Errar ajuda a aprender. Vamos tentar de novo?', 'Que tal um minig
 const MOODS: MascotState[] = ['comemorando', 'incentivando', 'dando_dicas', 'feliz', 'explicando', 'apresentando'];
 function Banner({ vm }: { vm: DashVM }) {
   const nav = useNavigate(); const can = typeof window !== 'undefined' && 'speechSynthesis' in window; const [tap, setTap] = useState(-1); const [bounce, setBounce] = useState(false);
-  const say = () => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(`${vm.mission.title} ${vm.mission.text}`); u.lang = 'pt-BR'; u.rate = 0.9; speechSynthesis.speak(u); } catch { /* sem voz disponível */ } };
+  const say = () => { primeSpeech(); speak(`${vm.mission.title}. ${vm.mission.text}`, 0.9); tone('tap'); };
   const poke = () => { setTap((tap + 1) % TIPS.length); setBounce(true); setTimeout(() => setBounce(false), 650); };
   return <section className="ax-banner" aria-label="Missão"><Decor /><div className={`ax-banner-mascot ${bounce ? 'hop' : ''}`}><button className="ax-pet" onClick={poke} aria-label="Fazer carinho no mascote: ele conta uma dica"><Axolotl state={tap >= 0 ? MOODS[tap % MOODS.length]! : vm.mission.mascot} size={vm.band === 'estrategistas' ? 84 : vm.band === 'desafiadores' ? 150 : 230} cap={vm.band === 'exploradores' || vm.band === 'aventureiros'} /></button>{tap >= 0 && <div className="ax-say" role="status">{TIPS[tap]}</div>}</div>
     <div className="ax-banner-text"><h2>{vm.band === 'exploradores' || vm.band === 'aventureiros' ? <><em>Nova</em> Missão!</> : vm.mission.title}</h2><p>{vm.mission.text}</p>
