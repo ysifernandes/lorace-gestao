@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MISCONCEPTIONS, EXPLANATIONS, ALL_WORLDS as MATH_WORLDS } from '@edu/content-math';
 import { useDB, balances, skillName, reportFor, setYear, ageOf } from '../store/db';
-import { trailOf, yearFromAge } from '../store/trail';
+import { trailOf, yearFromAge, SUBJECT_NAME, type TrailSubject } from '../store/trail';
 import { buildDashboard, fmtMinutes, type MapNode } from '../store/dashboard';
 import { Axolotl } from '../ui/axolotl';
 import { Medal, ArtBook, ArtCalc, ArtFlask, ArtMuseum, ILock, ICheck } from '../ui/art';
@@ -13,21 +13,26 @@ import { GamesHub } from '../games/Games';
 
 const Head = ({ title, mascot, children }: { title: string; mascot: Parameters<typeof Axolotl>[0]['state']; children?: React.ReactNode }) => <div className="row"><Axolotl state={mascot} size={96} cap /><div className="grow"><h1>{title}</h1>{children}</div></div>;
 
-/** Trilha de Português do ano: aula → prática → próxima habilidade; sugere o ano seguinte quando tudo está consolidado. */
-export function TrailCard() {
-  const { s } = useStudent(); const nav = useNavigate(); const year = s.year ?? yearFromAge(ageOf(s)); const tr = trailOf(year, reportFor(s), s.lessonsSeen);
-  const ST = { done: 'consolidada', current: 'agora', next: 'próxima', later: 'depois' } as const;
-  return <div className="card ax-trail-card"><div className="row"><h2 className="grow">Minha trilha de Português · {year}º ano</h2><span className="ax-badge ok">{tr.done} de {tr.total} concluídas</span></div>
-    {!s.diagPt ? <Notice tone="info">Faça o diagnóstico de Português para a trilha saber por onde começar. <Btn onClick={() => nav('/s/session?kind=diagnostic&subject=portugues')}>Fazer diagnóstico</Btn></Notice> : null}
+/** Trilha de uma matéria no ano do aluno: aula → prática → próxima habilidade. */
+export function TrailCard({ subject }: { subject: TrailSubject }) {
+  const { s } = useStudent(); const nav = useNavigate(); const year = s.year ?? yearFromAge(ageOf(s)); const tr = trailOf(year, reportFor(s), s.lessonsSeen, subject); const name = SUBJECT_NAME[subject];
+  const ST = { done: 'consolidada', current: 'agora', next: 'próxima', later: 'depois' } as const; const diag = subject === 'portugues' ? s.diagPt : s.diagDone;
+  return <div className="card ax-trail-card"><div className="row"><h2 className="grow">Minha trilha de {name} · {year}º ano</h2><span className="ax-badge ok">{tr.done} de {tr.total} concluídas</span></div>
+    {!diag ? <Notice tone="info">Faça o diagnóstico de {name} para a trilha saber por onde começar. <Btn onClick={() => nav(`/s/session?kind=diagnostic&subject=${subject}`)}>Fazer diagnóstico</Btn></Notice> : null}
     <div className="ax-trail" role="list">{tr.nodes.map((n) => <div key={n.skill.id} role="listitem" className={`ax-tnode ${n.status}`}><span className={`ax-badge ${n.status === 'done' ? 'ok' : n.status === 'current' ? 'warn' : ''}`}>{ST[n.status]}</span><b>{n.skill.name}</b><small className="ax-muted">{n.skill.term}º bimestre{n.evidence ? ` · ${n.evidence} atividade(s)` : ''}</small>
       <Btn variant="ghost sm" onClick={() => nav(`/s/aula/${n.skill.id}`)}>{n.lessonSeen ? 'Rever aula' : 'Aula'}</Btn><Btn variant="sm" onClick={() => nav(`/s/session?kind=practice&skill=${n.skill.id}`)}>Praticar</Btn></div>)}</div>
-    {tr.canAdvance && <Notice tone="info">Parabéns! Você concluiu a trilha do {year}º ano. <Btn onClick={() => setYear(s.id, year + 1)}>Começar o {year + 1}º ano</Btn></Notice>}
-    <p className="sm ax-muted">As habilidades ficam “concluídas” quando as evidências (várias atividades, em dias diferentes) mostram que foram consolidadas; não é por pontos. Conteúdo em rascunho, ainda sem revisão pedagógica profissional.</p></div>;
+    {tr.nodes.length === 0 && <p className="sm ax-muted">Ainda não há habilidades de {name} cadastradas para o {year}º ano.</p>}
+    <p className="sm ax-muted">“Consolidada” vem das evidências (várias atividades, em dias diferentes) e, às vezes, de dedução do diagnóstico; não é por pontos. Conteúdo em rascunho, sem revisão pedagógica profissional.</p></div>;
+}
+/** Quando as duas trilhas do ano estão concluídas, oferece começar o ano seguinte. */
+export function AdvanceNotice() {
+  const { s } = useStudent(); const year = s.year ?? yearFromAge(ageOf(s)); const rep = reportFor(s); const ok = s.diagDone && s.diagPt && year < 9 && (['matematica', 'portugues'] as const).every((sub) => trailOf(year, rep, s.lessonsSeen, sub).canAdvance);
+  return ok ? <Notice tone="info">Parabéns! Você concluiu as trilhas de Matemática e Português do {year}º ano. <Btn onClick={() => setYear(s.id, year + 1)}>Começar o {year + 1}º ano</Btn></Notice> : null;
 }
 export function Estudar() {
   const { d, s } = useStudent(); const vm = buildDashboard(d, s); const nav = useNavigate(); const rep = new Map(reportFor(s).map((r) => [r.skillId, r]));
   return <div className="ax-page"><Head title="Estudar" mascot="estudando"><p className="ax-muted">Escolha um minigame ou uma missão. Os mundos abrem conforme as suas evidências de aprendizagem.</p></Head>
-    <TrailCard />
+    <AdvanceNotice /><TrailCard subject="matematica" /><TrailCard subject="portugues" />
     <h2>Minigames</h2><GamesHub />
     <div className="ax-list">{[['ArtCalc', 'Matemática', true], ['ArtBook', 'Português', true], ['ArtFlask', 'Ciências', false], ['ArtMuseum', 'História', false]].map(([k, n, on]) => <div key={n as string} className="ax-item">{k === 'ArtCalc' ? <ArtCalc size={48} /> : k === 'ArtBook' ? <ArtBook size={48} /> : k === 'ArtFlask' ? <ArtFlask size={48} /> : <ArtMuseum size={48} />}<div className="grow"><b>{n}</b><small>{on ? 'Jornada completa disponível' : 'Em breve'}</small></div>{on ? <span className="ax-badge ok">disponível</span> : <span className="ax-badge">em breve</span>}</div>)}</div>
     <div className="row"><Btn onClick={() => nav('/s/session?kind=diagnostic')} disabled={s.diagDone}>{s.diagDone ? 'Diagnóstico concluído' : 'Fazer diagnóstico'}</Btn><Btn onClick={() => nav('/s/session?kind=diagnostic&subject=portugues')} disabled={!!s.diagPt}>{s.diagPt ? 'Português: diagnóstico concluído' : 'Diagnóstico de Português'}</Btn><Btn onClick={() => nav('/s/session?kind=practice')} disabled={!s.diagDone}>Praticar</Btn><Btn variant="ghost" onClick={() => nav('/s/session?kind=reassessment')} disabled={s.practiceRounds <= s.reassessRounds}>Reavaliar</Btn></div>

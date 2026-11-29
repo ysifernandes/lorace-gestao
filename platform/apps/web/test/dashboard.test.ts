@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import * as S from '../src/store/db';
+import { solve } from './solve';
 import { buildDashboard, fmtMinutes, toneOf } from '../src/store/dashboard';
 import { Axolotl, MASCOT_STATES, mascotForEvent } from '../src/ui/axolotl';
 import { brand, brandCssVars } from '@edu/brand';
@@ -40,17 +41,17 @@ describe('mascote e marca', () => {
 });
 
 describe('Português na jornada adaptativa', () => {
-  const drive = (id: string, max = 40) => { for (let i = 0; i < max; i++) { const it = S.currentItem(id); if (!it) break; const resp = 'options' in it ? { choice: it.correct } : it.kind === 'fill_in' ? { text: it.accepted[0]! } : it.kind === 'ordering' ? { order: it.correctOrder } : {}; S.answer(id, it, resp as never, 0); } };
+  const drive = (id: string, max = 40) => { for (let i = 0; i < max; i++) { const it = S.currentItem(id); if (!it) break; S.answer(id, it, solve(it) as never, 0); } };
   it('depois do diagnóstico de Matemática, a missão passa a ser o diagnóstico de Português; ele só pergunta habilidades de Português e da idade', async () => {
     const { luna } = await world(); S.startSession(luna.id, 'diagnostic'); drive(luna.id); S.finishSession(luna.id);
     let vm = buildDashboard(S.getDB(), luna); expect(vm.mission.route).toBe('/s/session?kind=diagnostic&subject=portugues'); expect(vm.plan.items.some((p) => p.id === 'diagpt')).toBe(true);
-    S.startSession(luna.id, 'diagnostic', 'portugues'); const asked: string[] = []; for (let i = 0; i < 30; i++) { const it = S.currentItem(luna.id); if (!it) break; asked.push(it.skillId); const resp = 'options' in it ? { choice: it.correct } : it.kind === 'ordering' ? { order: it.correctOrder } : { text: (it as never as { accepted: string[] }).accepted?.[0] ?? '' }; S.answer(luna.id, it, resp as never, 0); }
-    expect(asked.length).toBeGreaterThan(5); expect(asked.length).toBeLessThanOrEqual(26); expect(asked.every((k) => k.startsWith('pt.'))).toBe(true);
+    S.startSession(luna.id, 'diagnostic', 'portugues'); const asked: string[] = []; for (let i = 0; i < 30; i++) { const it = S.currentItem(luna.id); if (!it) break; asked.push(it.skillId); S.answer(luna.id, it, solve(it) as never, 0); }
+    expect(asked.length).toBeGreaterThan(5); expect(asked.length).toBeLessThanOrEqual(30); expect(asked.every((k) => k.startsWith('pt.'))).toBe(true);
     S.finishSession(luna.id); const st = S.getDB().students.find((x) => x.id === luna.id)!; expect(st.diagPt).toBe(true); expect(st.learner.snapshots.some((x) => x.label === 'Diagnóstico de Português')).toBe(true);
     vm = buildDashboard(S.getDB(), st); expect(vm.mission.route).not.toContain('portugues'); expect(vm.subjects.find((x) => x.id === 'portugues')!.pct).not.toBeNull();
   });
   it('o diagnóstico de Matemática não pergunta Português', async () => {
-    const { luna } = await world(); S.startSession(luna.id, 'diagnostic'); const asked: string[] = []; for (let i = 0; i < 30; i++) { const it = S.currentItem(luna.id); if (!it) break; asked.push(it.skillId); S.answer(luna.id, it, ('options' in it ? { choice: it.correct } : it.kind === 'fill_in' ? { text: it.accepted[0]! } : {}) as never, 0); }
+    const { luna } = await world(); S.startSession(luna.id, 'diagnostic'); const asked: string[] = []; for (let i = 0; i < 30; i++) { const it = S.currentItem(luna.id); if (!it) break; asked.push(it.skillId); S.answer(luna.id, it, solve(it) as never, 0); }
     expect(asked.some((k) => k.startsWith('pt.'))).toBe(false);
   });
   it('relatório cobre as duas matérias e nenhuma habilidade de Português traz porcentagem sem evidência', async () => {

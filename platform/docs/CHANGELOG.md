@@ -90,3 +90,11 @@ Feedback: jogos "infantis" demais para 11+; é preciso identificar a idade e ada
 - **Testes**: 151 unitários (+15); novos `ptcur.test.ts` e `trail.test.ts`; `e2e` cobre aula → prática focada → trilha; `e2e:visual` e `e2e:teens` verificam aula/trilha (axe, celular, tema escuro). Banco: 89 habilidades, 539 itens, 126 equívocos.
 - **Correções achadas pelos testes**: contraste do item ativo do menu e de botões/etiquetas no tema escuro do adolescente; ids de variantes repetidos.
 - **Limitações**: ver docs/CURRICULO_PORTUGUES.md (produção de texto e oralidade sem avaliação; profundidade de 4–8 habilidades por ano; conteúdo sem revisão profissional).
+
+## 0.9.0 — Matemática 1º–9º ano (mesmo modelo do Português)
+- **Matemática**: ano/bimestre e **mini-aula para as 37 habilidades antigas** + **29 habilidades novas** com aula e gerador (dezenas, valor posicional, par/ímpar, sólidos, medidas, ler tabelas, números grandes, ângulos, chance, decimais, ordem das operações, MMC/MDC, potências, triângulos, álgebra, probabilidade, círculo, distributiva, volume, raiz, Pitágoras, 2º grau, funções, semelhança, notação científica). Total: 66. Ver docs/CURRICULO_MATEMATICA.md.
+- **Trilhas por matéria**: o ano escolar é único; Estudar mostra a trilha de Matemática e a de Português; a missão do início escolhe a aula/prática da trilha de cada matéria, alternando; ao concluir as duas trilhas do ano, oferece o ano seguinte.
+- **Diagnóstico por janela de anos** (ano do aluno e anterior, teto de 30 por matéria): evita diagnósticos de 40+ itens.
+- Correções: `pt.write.sentence` dependia de habilidade de ano posterior; testes dirigem qualquer tipo de item (`solve`).
+- Testes: 152 unitários; banco: 118 habilidades, 713 itens, 155 equívocos. Demonstrações e2e passam a usar equívocos dentro da janela do ano de cada aluno.
+- **Fora do escopo desta etapa**: Ciências, História, Geografia, Inglês (a estrutura de trilha/aula/gerador já suporta novas matérias).

@@ -16,7 +16,7 @@ const login = async (label: string) => { await page.goto(URL + '#/login'); await
 
 console.log('Preparação: Luna conclui o diagnóstico pela interface (estado real)');
 await login('Aluna Luna (9 anos)'); await page.goto(URL + '#/s/session?kind=diagnostic'); await page.waitForTimeout(400);
-await runSession(page, { 'frac.add.diff': 'add_num_and_den' }); await page.goto(URL + '#/s'); await page.waitForTimeout(900);
+await runSession(page, { 'geo.perim': 'perim_area_confusion' }); await page.goto(URL + '#/s'); await page.waitForTimeout(900);
 
 console.log('1) Dashboard nas 7 resoluções');
 for (const [w, h] of VIEWPORTS) {

@@ -2,7 +2,7 @@
 
 | Camada | Comando | Resultado atual |
 |---|---|---|
-| Unidade/integração (pedagogia, conteúdo, motor da jornada, catálogo, gamificação, parental, segurança, store web) | `pnpm test` | **151 testes OK** (11 arquivos; inclui tutor, painel, mascote, marca, lógica dos minigames, faixa efetiva/maturidade e jogos por faixa) |
+| Unidade/integração (pedagogia, conteúdo, motor da jornada, catálogo, gamificação, parental, segurança, store web) | `pnpm test` | **152 testes OK** (11 arquivos; inclui tutor, painel, mascote, marca, lógica dos minigames, faixa efetiva/maturidade e jogos por faixa) |
 | Protocolo PoC (HTTP real, agente simulado; inclui lockout, revogação, diário, tempo extra) + vetores de assinatura | idem (`tests/poc`) | 13 OK |
 | Typecheck estrito | `pnpm typecheck` | OK |
 | Banco: migrations + RLS + triggers (`rls.sql` 45) · revisão de segurança (`security.sql` 35) · seed (`seed.sql`) | `pnpm test:db` | OK (Postgres 16) |

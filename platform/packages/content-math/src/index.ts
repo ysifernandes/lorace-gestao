@@ -3,7 +3,7 @@ export * from './skills';
 export * from './misconceptions';
 export * from './generators';
 export { tokenName } from './early';
-export { PT_LESSONS, PT_DEFS } from './ptcur';
+export { PT_LESSONS, LESSONS, PT_DEFS, MAT_DEFS } from './ptcur';
 export type { Lesson, LessonBlock } from './types';
 export { gcd, lcm, mulberry32, ri, shuffle } from './rng';
 import { ALL_SKILLS, PT_SKILLS } from './skills';

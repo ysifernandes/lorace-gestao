@@ -1,6 +1,7 @@
 // Armazenamento LOCAL DE DESENVOLVIMENTO (navegador). Não é banco de produção nem Supabase.
 // Toda a lógica de domínio vem de packages/* (a mesma testada em CI). Este arquivo só persiste e aplica permissões.
 // Produção: trocar por repositório sobre Supabase/Postgres (migrations em database/migrations) — ver docs/ARCHITECTURE.md.
+import { yearFromAge } from './trail';
 import { useSyncExternalStore } from 'react';
 import type { CommandStatus, Role } from '@edu/types';
 import { ageBandFor, type AgeBand } from '@edu/types';
@@ -105,8 +106,9 @@ export function bandOf(s: Student): AgeBand {
 }
 export const INTERESTS = [['futebol', 'Futebol', '⚽'], ['jogos', 'Videogames', '🎮'], ['musica', 'Música', '🎵'], ['espaco', 'Espaço', '🚀'], ['animais', 'Animais', '🐾'], ['culinaria', 'Culinária', '🍳'], ['tecnologia', 'Tecnologia', '💻'], ['desenho', 'Desenho e arte', '🎨'], ['dinossauros', 'Dinossauros', '🦖'], ['esportes', 'Outros esportes', '🏀']] as const;
 /** Habilidades-alvo do diagnóstico/prática: só o que cabe na idade (+1 ano de margem); o adaptativo desce aos pré-requisitos quando precisa. */
-/** Habilidades-alvo por idade (ageMin ≤ idade+1). Sem matéria: Matemática + Português (prática e reavaliação). */
-export const targetIds = (s: Student, subject?: SubjectId) => (subject === 'matematica' ? MATH_SKILLS : subject === 'portugues' ? PT_SKILLS : ALL_SKILLS).filter((k) => k.ageMin <= ageOf(s) + 1).map((k) => k.id);
+/** Habilidades-alvo do diagnóstico: as do ano do aluno e do ano anterior (o que está abaixo é inferido pelos pré-requisitos; o que está acima vem depois, pela trilha). */
+export const yearOf = (s: Student) => s.year ?? yearFromAge(ageOf(s));
+export const targetIds = (s: Student, subject?: SubjectId) => (subject === 'matematica' ? MATH_SKILLS : subject === 'portugues' ? PT_SKILLS : ALL_SKILLS).filter((k) => (k.year ?? 9) <= yearOf(s) && (k.year ?? 9) >= yearOf(s) - 1).map((k) => k.id);
 export function setProfile(studentId: string, p: { interests?: string[]; maturity?: Maturity; onboarded?: boolean }) { update((d) => { const s = d.students.find((x) => x.id === studentId)!; if (p.interests) s.interests = p.interests.slice(0, 3); if (p.maturity) s.maturity = p.maturity; if (p.onboarded !== undefined) s.onboarded = p.onboarded; log(d, studentId, 'profile', JSON.stringify({ m: p.maturity, n: p.interests?.length })); }); }
 export const hasConsent = (d: DB, studentId: string) => d.consents.some((c) => c.studentId === studentId && c.purpose === 'share_progress_with_school' && !c.revokedAt);
 export function visibleStudents(d: DB, u: User): { visible: Student[]; hiddenNoConsent: number } {
@@ -181,7 +183,7 @@ export function startSession(studentId: string, kind: Session['kind'], subject: 
 /** Próximo item da sessão (diagnóstica: adaptativo; demais: lista fixa). */
 export function currentItem(studentId: string): Item | null {
   const s = studentOf(studentId); const ses = s.session; if (!ses) return null;
-  if (ses.kind === 'diagnostic') { const subj = ses.subject ?? 'matematica'; const mine = new Set(subj === 'portugues' ? PT_IDS : MATH_IDS); const prior = s.learner.responses.filter((r) => r.phase === 'diagnostic' && !mine.has(r.skillId)).length; /* o teto de 26 vale por matéria */ const n = nextDiagnosticItem(s.learner, scope(), { targets: targetIds(s, subj), maxItems: 26 + prior }); return n?.item ?? null; }
+  if (ses.kind === 'diagnostic') { const subj = ses.subject ?? 'matematica'; const mine = new Set(subj === 'portugues' ? PT_IDS : MATH_IDS); const prior = s.learner.responses.filter((r) => r.phase === 'diagnostic' && !mine.has(r.skillId)).length; /* o teto de 30 vale por matéria */ const n = nextDiagnosticItem(s.learner, scope(), { targets: targetIds(s, subj), maxItems: 30 + prior }); return n?.item ?? null; }
   const id = ses.itemIds[ses.idx]; return id ? itemById(id) : null;
 }
 export function answer(studentId: string, item: Item, resp: Response, hintsUsed: number) {

@@ -7,6 +7,8 @@ import { ri, shuffle } from '../rng';
 /** [enunciado, resposta certa, alternativas erradas (texto ou [texto, equívoco]), por que, dica?, texto de apoio?] */
 export type Q = [stem: string, ok: string, bad: (string | [string, string])[], why: string, hint?: string, ctx?: string];
 export interface PtDef {
+  /** matéria (padrão: portugues) */
+  subject?: 'matematica' | 'portugues';
   id: string; year: number; term: 1 | 2 | 3 | 4; unit: string; name: string; description: string; prereqs: string[];
   /** equívoco padrão das alternativas erradas sem marcação: [id, rótulo, descrição, título da explicação, texto da explicação] */
   mis: [string, string, string, string, string];

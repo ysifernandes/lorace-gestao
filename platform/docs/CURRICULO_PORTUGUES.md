@@ -3,7 +3,7 @@
 **Status:** implementado e testado tecnicamente; **conteúdo em rascunho autoral, SEM revisão pedagógica profissional e SEM códigos BNCC** (`bnccCode: null`). Não é um currículo oficial nem substitui a escola. Antes de uso com crianças reais: revisão por professores de Língua Portuguesa e conferência com a BNCC.
 
 ## Como o aluno aprende (fluxo)
-1. **Diagnóstico de Português** (adaptativo, até 26 itens, só habilidades da idade+1).
+1. **Diagnóstico de Português** (adaptativo, até 30 itens, habilidades do ano do aluno e do anterior).
 2. **Trilha do ano** (ano pela idade — 6 anos = 1º ano — ou definido pelo responsável): a primeira habilidade ainda não consolidada é a "atual".
 3. **Mini-aula** (explicação curta, regra, exemplo, dica) → **"Tente você"** (2 atividades novas) → **prática focada** (8 atividades novas, níveis que sobem).
 4. Quando as evidências mostram a habilidade **consolidada**, a trilha avança sozinha. Com o ano todo consolidado, oferece **começar o ano seguinte** (até o 9º).

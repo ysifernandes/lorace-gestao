@@ -80,9 +80,11 @@ describe('personalização por idade, interesses e maturidade', () => {
   });
   it('diagnóstico só mira habilidades compatíveis com a idade (e o conteúdo avançado existe para os mais velhos)', async () => {
     const { by } = await mk(); const caio = S.targetIds(by('Caio')), luna = S.targetIds(by('Luna')), teo = S.targetIds(by('Teo'));
+    // o diagnóstico mira o ano do aluno e o anterior; o que está abaixo é inferido e o que está acima vem pela trilha
     expect(caio).toContain('add.facts'); expect(caio).not.toContain('frac.simplify'); expect(caio).not.toContain('perc.of'); expect(luna).not.toContain('alg.eq1'); expect(luna).not.toContain('ratio.prop');
-    for (const k of ['perc.of', 'perc.change', 'ratio.prop', 'alg.eq1', 'data.mean', 'fin.interest']) expect(teo).toContain(k);
-    expect(teo.length).toBeGreaterThan(luna.length); expect(luna.length).toBeGreaterThan(caio.length);
+    for (const k of ['alg.eq1', 'fin.interest', 'geo.pythag', 'alg.function', 'pt.regency', 'pt.crase']) expect(teo).toContain(k);
+    for (const k of ['num.count', 'add.facts', 'perc.of', 'pt.syllable']) expect(teo).not.toContain(k); // abaixo da janela: inferidos pelos pré-requisitos
+    expect(S.targetIds(by('Teo'), 'matematica').every((id) => !id.startsWith('pt.'))).toBe(true); expect(S.yearOf(by('Teo'))).toBe(9); expect(S.yearOf(by('Caio'))).toBe(1);
   });
   it('cadastro inicial: aluno novo precisa se cadastrar; escolhe até 3 interesses; estilo é salvo', async () => {
     const { by } = await mk(); const teo = by('Teo'); expect(teo.onboarded).toBe(false); expect(by('Luna').onboarded).toBe(true);

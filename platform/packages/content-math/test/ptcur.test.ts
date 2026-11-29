@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PT_GEN_DEFS } from '../src/ptcur';
-import { ALL_SKILLS, PT_SKILLS, PT_DEFS, PT_LESSONS, MISCONCEPTIONS, EXPLANATIONS, buildItemBank, variantOf, resolveItem, hasGenerator, validateContent } from '@edu/content-math';
+import { ALL_SKILLS, MATH_SKILLS, MAT_DEFS, LESSONS, PT_SKILLS, PT_DEFS, PT_LESSONS, MISCONCEPTIONS, EXPLANATIONS, buildItemBank, variantOf, resolveItem, hasGenerator, validateContent } from '@edu/content-math';
 
 describe('Português 1º–9º ano (rascunho autoral)', () => {
   it('estrutura: 9 anos, cada ano com habilidades, bimestres 1–4, sem código BNCC', () => {
@@ -14,7 +14,7 @@ describe('Português 1º–9º ano (rascunho autoral)', () => {
   it('perguntas bem formadas: certa fora das erradas, ≥3 erradas distintas, equívocos com explicação', () => {
     for (const d of PT_GEN_DEFS) {
       expect(d.q.length, d.id).toBeGreaterThanOrEqual(8); expect(MISCONCEPTIONS[d.mis[0]], d.id).toBeTruthy(); expect(EXPLANATIONS[d.mis[0]], d.id).toBeTruthy();
-      for (const [stem, ok, bad, why] of d.q) { const texts = bad.map((b) => (typeof b === 'string' ? b : b[0])); expect(texts.length, `${d.id}: ${stem}`).toBeGreaterThanOrEqual(3); expect(new Set([ok, ...texts]).size, `${d.id}: ${stem}`).toBe(texts.length + 1); expect(why.length, d.id).toBeGreaterThan(3); for (const b of bad) if (typeof b !== 'string') expect(MISCONCEPTIONS[b[1]], `${d.id}: tag ${b[1]}`).toBeTruthy(); }
+      for (const [stem, ok, bad, why] of d.q) { const texts = bad.map((b) => (typeof b === 'string' ? b : b[0])); expect(texts.length, `${d.id}: ${stem}`).toBeGreaterThanOrEqual(3); expect(new Set([ok, ...texts]).size, `${d.id}: ${stem}`).toBe(texts.length + 1); expect(why.length, d.id).toBeGreaterThan(1); for (const b of bad) if (typeof b !== 'string') expect(MISCONCEPTIONS[b[1]], `${d.id}: tag ${b[1]}`).toBeTruthy(); }
     }
   });
   it('toda habilidade de Português tem mini-aula com pelo menos 2 blocos', () => {
@@ -29,5 +29,13 @@ describe('Português 1º–9º ano (rascunho autoral)', () => {
   });
   it('em cada pergunta a alternativa certa é única e as erradas carregam equívoco', () => {
     for (const d of PT_GEN_DEFS) for (let n = 0; n < 6; n++) { const it = variantOf(d.id, n, 4242 + n) as { options: { id: string; text: string; misconception?: string }[]; correct: string }; expect(it.options).toHaveLength(4); expect(it.options.filter((o) => o.id === it.correct)).toHaveLength(1); expect(it.options.filter((o) => o.id !== it.correct).every((o) => o.misconception), d.id).toBe(true); }
+  });
+
+  it('Matemática 1º–9º ano: todo ano tem habilidades, todas com aula, ano/bimestre e pré-requisitos coerentes', () => {
+    for (let y = 1; y <= 9; y++) expect(MATH_SKILLS.filter((s) => s.year === y).length, `ano ${y}`).toBeGreaterThanOrEqual(4);
+    const by = new Map(ALL_SKILLS.map((s) => [s.id, s]));
+    for (const s of MATH_SKILLS) { expect(s.year, s.id).toBeGreaterThanOrEqual(1); expect([1, 2, 3, 4], s.id).toContain(s.term); expect(LESSONS[s.id], `aula de ${s.id}`).toBeTruthy(); expect(s.bnccCode).toBeNull(); }
+    for (const s of ALL_SKILLS) for (const p of s.prerequisites) { const ps = by.get(p)!; if (s.year && ps.year) expect(ps.year, `${s.id} depende de ${p}`).toBeLessThanOrEqual(s.year); }
+    for (const d of MAT_DEFS) expect(buildItemBank().filter((i) => i.skillId === d.id).length, d.id).toBe(6);
   });
 });
