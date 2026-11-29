@@ -2,7 +2,7 @@
 // Uso: pnpm web:build && (cd apps/web && npx vite preview --port 4173 &) && pnpm e2e   — salva capturas em $SHOTS (padrão /tmp/shots)
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
-import { buildItemBank, type Item } from '@edu/content-math';
+import { buildItemBank, resolveItem, type Item } from '@edu/content-math';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL = process.env.URL ?? 'http://127.0.0.1:4173/'; const SHOTS = process.env.SHOTS ?? '/tmp/shots'; mkdirSync(SHOTS, { recursive: true });
 const bank = buildItemBank(); let failures = 0;
@@ -18,6 +18,7 @@ async function logout() { const b = page.getByRole('button', { name: 'Sair' }); 
 type Slips = Record<string, string>;
 const ans = (i: Item): unknown => ('options' in i ? i.options.find((o) => o.id === i.correct)?.text : 'accepted' in i ? i.accepted : i.kind === 'ordering' ? i.correctOrder : null);
 async function findItem(): Promise<Item> {
+  const did = await page.locator('[data-item]').first().getAttribute('data-item').catch(() => null); if (did) { const hit = bank.find((i) => i.id === did) ?? resolveItem(did); if (hit) return hit; }
   const statement = (await page.locator('h2').first().innerText()).trim(); const cf = page.locator('div.card.flat'); const ctxT = (await cf.count()) ? await cf.first().innerText() : ''; const ctxClean = ctxT.startsWith('📖') ? ctxT.replace('📖', '').trim() : '';
   const opts = (await page.locator('[role=radio]').allInnerTexts()).map((t) => t.replace(/^[A-D]\s*/, '').trim());
   const fig = await page.evaluate(() => ({ n: document.querySelector('.fg-count')?.getAttribute('data-n') ?? null, shape: document.querySelector('.fg-shape')?.getAttribute('data-shape') ?? null, seq: document.querySelector('.fg-pattern')?.getAttribute('data-seq') ?? null }));
@@ -36,7 +37,7 @@ async function answerCurrent(slips: Slips) {
     case 'drag_drop': { for (const [t, z] of Object.entries(it.solution)) { await page.locator('.chip', { hasText: new RegExp(`^${it.tokens.find((x) => x.id === t)!.label}$`) }).first().click(); await page.locator('.zone', { hasText: it.zones.find((x) => x.id === z)!.label }).first().click(); } break; }
     case 'ordering': { const want = it.correctOrder.map((id) => it.entries.find((e) => e.id === id)!.label); for (let pass = 0; pass < 12; pass++) { const cur = (await page.locator('ol .chip').allInnerTexts()).map((t) => t.replace(/^\d+\.\s*/, '')); const i = want.findIndex((w, k) => cur[k] !== w); if (i < 0) break; const from = cur.indexOf(want[i]!); await page.getByLabel(`Mover ${want[i]} para cima`).click(); void from; } break; }
   }
-  await page.getByRole('button', { name: /^(Responder|Pronto!)$/ }).click(); await page.getByRole('button', { name: 'Próxima' }).click(); await page.waitForTimeout(60);
+  await page.getByRole('button', { name: /^(Responder|Pronto!)$/ }).click(); await page.getByRole('button', { name: /^(Próxima|Terminar)$/ }).click(); await page.waitForTimeout(60);
 }
 async function runSessionSafe(slips: Slips, max = 40) { const wd = setTimeout(() => { console.log('WATCHDOG: sessão travada; abortando'); process.exit(3); }, 240_000); try { return await runSession0(slips, max); } finally { clearTimeout(wd); } }
 async function runSessionSafeOld(slips: Slips, max = 40) { try { return await runSession0(slips, max); } catch (e) { console.log('FALHA NA SESSÃO:', String(e).split('\n')[0]); console.log('opts:', (await page.locator('.opt,.chip,.zone').allInnerTexts()).join(' | ')); await shot('erro'); throw e; } }
@@ -54,7 +55,16 @@ await page.goto(URL + '#/s/progress'); await page.waitForTimeout(400); ok(await 
 await page.goto(URL + '#/s'); await page.waitForTimeout(300); await shot('09-aluno-home-depois');
 console.log('4b) Diagnóstico de Português (nova matéria na jornada)'); ok(/Português/.test(await page.locator('main').innerText()), 'a missão do início passou a ser o diagnóstico de Português'); await page.getByRole('button', { name: /Começar agora/ }).click(); await page.waitForTimeout(400);
 ok(/Diagnóstico de Português/.test(await txt()), 'tela identifica o diagnóstico de Português'); const nPt = await runSessionSafe({}); ok(nPt >= 4 && nPt <= 26, `diagnóstico de Português com ${nPt} atividades`); await shot('09b-diagnostico-portugues');
-await page.goto(URL + '#/s'); await page.waitForTimeout(400); const subj = await page.locator('.ax-subj.portugues').innerText(); ok(/%/.test(subj), 'card de Português mostra estimativa vinda das evidências'); await logout();
+await page.goto(URL + '#/s'); await page.waitForTimeout(400); const subj = await page.locator('.ax-subj.portugues').innerText(); ok(/%/.test(subj), 'card de Português mostra estimativa vinda das evidências');
+console.log('4c) Trilha de Português: aula → tente você → prática focada');
+if (/Trilha concluída/.test(await page.locator('main').innerText())) { ok(true, 'trilha do ano já concluída: missão oferece avançar de ano'); await page.getByRole('button', { name: /Ver trilha|Abrir trilha/ }).first().click(); await page.waitForTimeout(400); await page.getByRole('button', { name: /Começar o \d+º ano/ }).click(); await page.waitForTimeout(300); await page.goto(URL + '#/s'); await page.waitForTimeout(500); ok(true, 'avançou para o ano seguinte'); }
+{ const mt = await page.locator('main').innerText(); ok(/hora da aula|aula/i.test(mt), 'missão do início é a aula da habilidade atual da trilha'); } await page.getByRole('button', { name: /Ver a aula|Abrir aula/ }).first().click(); await page.waitForTimeout(500);
+{ const h1 = await page.locator('h1').first().innerText({ timeout: 3000 }).catch(async () => `SEM H1 em ${page.url()}: ${(await page.locator('body').innerText()).slice(0, 300)}`); ok(page.url().includes('/s/aula/pt.') && h1.length > 3 && !h1.startsWith('SEM H1'), `aula aberta (${page.url().split('#')[1]}) ${h1.slice(0, 200)}`); } ok((await page.locator('.ax-lblock').count()) >= 2, 'a aula tem blocos de explicação, regra/exemplo/dica'); await shot('09c-aula');
+await page.getByRole('button', { name: 'Começar' }).click(); await page.waitForTimeout(300);
+for (let k = 0; k < 2; k++) { await answerCurrent({}); await page.waitForTimeout(200); }
+ok(/Aula concluída/.test(await page.locator('main').innerText()), 'duas atividades "tente você" concluídas'); await page.getByRole('button', { name: 'Praticar agora' }).click(); await page.waitForTimeout(400);
+ok(page.url().includes('kind=practice') && page.url().includes('skill=pt.'), 'prática focada na habilidade da aula'); const nFocus = await runSessionSafe({}); ok(nFocus === 8, `prática focada com ${nFocus} atividades novas`); await shot('09d-pratica-focada');
+await page.getByRole('button', { name: 'Início' }).first().click().catch(() => {}); await page.goto(URL + '#/s/estudar'); await page.waitForTimeout(500); ok(/Minha trilha de Português/.test(await page.locator('main').innerText()) && (await page.locator('.ax-tnode').count()) >= 4, 'tela Estudar mostra a trilha do ano com as habilidades'); await shot('09e-trilha'); await logout();
 console.log('5) Outras faixas etárias'); const slipDavi: Slips = { 'frac.compare': 'bigger_denominator_bigger' };
 for (const [label, slips, key] of [['Aluno Davi (13)', slipDavi, '10-desafiadores'], ['Aluno Caio (6)', {}, '11-exploradores'], ['Aluna Bia (16)', { 'sub.borrow': 'smaller_from_larger' }, '12-estrategistas']] as const) {
   await loginAs(label); await page.getByRole('button', { name: /Começar agora|Iniciar diagnóstico/ }).click(); await page.waitForTimeout(250); await runSessionSafe(slips); await page.goto(URL + '#/s'); await page.waitForTimeout(300); await shot(key); await logout(); }

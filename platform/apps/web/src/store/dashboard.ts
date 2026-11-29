@@ -8,6 +8,7 @@ import { ageOf, balances, bandOf, levelInfo, reportFor, skillName, type DB, type
 import { DEFAULT_AVATAR, type AvatarSpec, type MedalKind } from '../ui/art';
 import type { MascotState } from '../ui/axolotl';
 import { gameForSkill, gamesForBand } from '../games/registry';
+import { trailOf, yearFromAge } from './trail';
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'none';
 export const toneOf = (p: number | null): Tone => (p === null ? 'none' : p >= 0.8 ? 'ok' : p >= 0.5 ? 'warn' : 'bad');
@@ -32,10 +33,14 @@ export function buildDashboard(d: DB, s: Student): DashVM {
   const focus = needs[0]; const reassess = s.practiceRounds > s.reassessRounds;
   const bandNow = bandOf(s); const teen = bandNow === 'desafiadores' || bandNow === 'estrategistas'; const T = (kid: string, older: string) => (teen ? older : kid);
   const ptDiag = !!s.diagDone && !s.diagPt;
+  const trail = trailOf(s.year ?? yearFromAge(ageOf(s)), rep, s.lessonsSeen); const tc = s.diagPt ? trail.current : undefined; const lessonDue = !!tc && !tc.lessonSeen; const trailTurn = !!tc && tc.lessonSeen && s.practiceRounds % 2 === 0;
   const mission: Mission = !s.diagDone ? { title: T('Nova Missão!', 'Diagnóstico inicial'), text: T('Vamos descobrir o que você já sabe em Matemática, no seu ritmo?', 'Mapeie o que você já domina em Matemática. Leva poucos minutos e define o seu plano.'), cta: T('Começar agora', 'Iniciar diagnóstico'), route: '/s/session?kind=diagnostic', mascot: 'apresentando', pie: false }
     : unseen.length ? { title: 'Nova Missão!', text: T(`Descobri um jeito de te ajudar com ${skillName(MISCONCEPTIONS[unseen[0]!.id]?.skillId ?? '')}. Vamos ver?`, `Identificamos um padrão de erro em ${skillName(MISCONCEPTIONS[unseen[0]!.id]?.skillId ?? '')}. Veja a explicação antes de praticar.`), cta: T('Ver explicação', 'Ver explicação'), route: '/s/explain', mascot: 'explicando', pie: false }
     : reassess ? { title: T('Hora de mostrar!', 'Reavaliação'), text: T('Vamos ver o quanto você evoluiu desde o começo?', 'Meça sua evolução desde o diagnóstico inicial.'), cta: T('Começar agora', 'Iniciar reavaliação'), route: '/s/session?kind=reassessment', mascot: 'comemorando', pie: false }
     : ptDiag ? { title: T('Missão de Português!', 'Diagnóstico de Português'), text: T('Agora vamos descobrir o que você já sabe de letras, palavras e histórias!', 'Mapeie sua leitura, gramática e escrita. Leva poucos minutos e entra no seu plano.'), cta: T('Começar agora', 'Iniciar diagnóstico'), route: '/s/session?kind=diagnostic&subject=portugues', mascot: 'apresentando', pie: false }
+    : s.diagPt && trail.canAdvance ? { title: T('Trilha concluída!', 'Trilha concluída'), text: T(`Você concluiu o ${trail.year}º ano de Português! Vamos começar o ${trail.year + 1}º ano?`, `Trilha de Português do ${trail.year}º ano concluída. Avance para o ${trail.year + 1}º ano.`), cta: T('Ver trilha', 'Abrir trilha'), route: '/s/estudar', mascot: 'comemorando', pie: false }
+    : lessonDue ? { title: T('Hora da aula!', `Aula: ${tc!.skill.name}`), text: T(`Vamos aprender um pouquinho sobre “${tc!.skill.name}” antes de praticar?`, `Mini-aula da sua trilha de Português (${trail.year}º ano): ${tc!.skill.name}.`), cta: T('Ver a aula', 'Abrir aula'), route: `/s/aula/${tc!.skill.id}`, mascot: 'explicando', pie: false }
+    : trailTurn ? { title: T('Trilha de Português', 'Trilha de hoje'), text: T(`Vamos praticar “${tc!.skill.name}” do ${trail.year}º ano?`, `Prática da trilha (${trail.year}º ano): ${tc!.skill.name}.`), cta: T('Começar agora', 'Praticar agora'), route: `/s/session?kind=practice&skill=${tc!.skill.id}`, mascot: 'apresentando', pie: false }
     : focus ? { title: T('Nova Missão!', 'Foco de hoje'), text: T(`Vamos fortalecer seu conhecimento em ${focus.name} de um jeito divertido?`, `Prioridade do seu plano: ${focus.name}.`), cta: T('Começar agora', 'Treinar agora'), route: '/s/session?kind=practice', mascot: 'apresentando', pie: focus.skillId.startsWith('frac') }
     : { title: T('Nova Missão!', 'Foco de hoje'), text: T('Vamos continuar avançando e revisando o que você já sabe?', 'Avance no seu plano e revise o que já domina.'), cta: T('Começar agora', 'Treinar agora'), route: '/s/session?kind=practice', mascot: 'apresentando', pie: false };
 
@@ -52,6 +57,7 @@ export function buildDashboard(d: DB, s: Student): DashVM {
   const groups = PERFORMANCE_GROUPS.map((g) => { const rs = assessed.filter((r) => g.match(r.skillId)); const m = mean(rs); const conf = rs.length ? (rs.reduce((a, r) => a + r.confidence, 0) / rs.length < 0.4 ? 'baixa' : 'média') : '—'; return { id: g.id, name: g.name, pct: m === null ? null : Math.round(m * 100), n: rs.length, conf }; });
 
   const planItems: PlanItem[] = [];
+  if (tc) planItems.push({ id: 'trail', art: 'target', title: `Trilha de Português (${trail.year}º ano): ${tc.skill.name}`, min: 15, done: false, route: tc.lessonSeen ? `/s/session?kind=practice&skill=${tc.skill.id}` : `/s/aula/${tc.skill.id}` });
   if (s.diagDone && !s.diagPt) planItems.push({ id: 'diagpt', art: 'compass', title: 'Diagnóstico de Português: leitura, gramática e escrita', min: 15, done: false });
   if (!s.diagDone) planItems.push({ id: 'diag', art: 'compass', title: 'Diagnóstico inicial: descobrir o que você já sabe', min: 20, done: false });
   else {

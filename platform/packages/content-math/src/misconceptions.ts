@@ -1,5 +1,6 @@
 import type { ExplanationVariant, Misconception } from './types';
 import { EARLY_MISCONCEPTIONS, earlyExplanations } from './early';
+import { PT_DEFS, PT_GEN_DEFS } from './ptcur';
 
 const M = (id: string, skillId: string, category: Misconception['category'], label: string, description: string): Misconception => ({ id, skillId, category, label, description });
 
@@ -55,6 +56,7 @@ export const MISCONCEPTIONS: Record<string, Misconception> = Object.fromEntries(
   M('pt_agree_noun', 'pt.gram.agree', 'conceptual', 'Concordância nominal', 'Não ajustou gênero/número entre artigo, substantivo e adjetivo.'),
 ].map((m) => [m.id, m]));
 for (const [id, skillId, category, label, description] of EARLY_MISCONCEPTIONS) MISCONCEPTIONS[id] = M(id, skillId, category, label, description);
+for (const d of PT_GEN_DEFS) for (const [id, label, description] of [d.mis, ...(d.extraMis ?? [])]) if (!MISCONCEPTIONS[id]) MISCONCEPTIONS[id] = M(id, d.id, 'conceptual', label, description);
 
 const V = (method: ExplanationVariant['method'], title: string, ...body: string[]): ExplanationVariant => ({ method, title, body });
 
@@ -139,3 +141,4 @@ export const EXPLANATIONS: Record<string, ExplanationVariant[]> = {
   pt_agree_noun: [V('passo_a_passo', 'Combine artigo, substantivo e adjetivo', 'Se o substantivo está no feminino plural, os acompanhantes também: "as casas pequenas".')],
 };
 Object.assign(EXPLANATIONS, earlyExplanations(V));
+for (const d of PT_GEN_DEFS) for (const [id, , , title, text] of [d.mis, ...(d.extraMis ?? [])]) if (!EXPLANATIONS[id]) EXPLANATIONS[id] = [V('passo_a_passo', title, text)];

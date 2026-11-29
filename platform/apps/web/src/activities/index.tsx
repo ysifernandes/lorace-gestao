@@ -59,7 +59,7 @@ export function ActivityPlayer({ item, onSubmit, hints = true, showResult = true
   const [resp, setResp] = useState<Response | null>(null); const [h, setH] = useState(0); const [fb, setFb] = useState<Feedback>();
   const dis = !!fb; const common = { disabled: dis, onChange: setResp };
   const submit = () => { if (resp) setFb(onSubmit(resp, h)); };
-  return <div className="col">
+  return <div className="col" data-item={item.id}>
     {item.context && <div className="card flat" style={{ background: 'var(--line)' }}>📖 {item.context}</div>}
     <div className="ax-coach" aria-live="polite"><Axolotl state={fb ? mascotForEvent(fb.grade.correct ? 'correct' : 'incorrect') : h > 0 ? mascotForEvent('hint') : mascotForEvent('waiting')} size={72} /><span>{fb ? (fb.grade.correct ? 'Isso! Você mandou bem!' : 'Quase! Cada tentativa ensina algo.') : h > 0 ? 'Aqui vai uma ajudinha.' : 'Pense no seu ritmo, sem pressa.'}</span></div>
     <div className="row" style={{ alignItems: 'center' }}><h2 className="grow">{item.statement}</h2><SpeakBtn text={partsOf(item as never, true)} label="Ouvir" /></div>

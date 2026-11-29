@@ -21,6 +21,8 @@ export class ContentCatalog {
   versions(id: string): Item[] { return [...(this.history.get(id) ?? []), this.get(id)]; }
   /** Itens que podem ser apresentados a alunos conforme a política (rascunho só em modo de desenvolvimento, sinalizado na UI). */
   servable(): Item[] { return this.all().filter((i) => i.review.status === 'approved' || (this.policy.allowDraft && (i.review.status === 'draft' || i.review.status === 'in_review'))); }
+  /** Acrescenta itens que ainda não existem (migração de conteúdo novo e variantes geradas), sem trilha de auditoria. Devolve quantos entraram. */
+  ensure(items: Item[]): number { let n = 0; for (const i of items) if (!this.items.has(i.id)) { this.items.set(i.id, structuredClone(i)); n++; } return n; }
   needsReview(): Item[] { return this.all().filter((i) => i.review.needsProfessionalReview || i.review.status !== 'approved'); }
 
   private log(actor: string, action: string, i: Item, from: ReviewStatus | null, note?: string) { this.audit.push({ at: this.now(), actor, action, itemId: i.id, from, to: i.review.status, version: i.review.version, note }); }

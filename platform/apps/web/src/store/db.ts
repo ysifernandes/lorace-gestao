@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import type { CommandStatus, Role } from '@edu/types';
 import { ageBandFor, type AgeBand } from '@edu/types';
-import { ALL_SKILLS, MATH_SKILLS, PT_SKILLS, buildItemBank, type Item, type Skill } from '@edu/content-math';
+import { ALL_SKILLS, MATH_SKILLS, PT_SKILLS, buildItemBank, hasGenerator, variantOf, levelOfDifficulty, type Item, type Skill } from '@edu/content-math';
 import { ContentCatalog, newLearner, recordResponse, nextDiagnosticItem, planPractice, reassessmentItems, takeSnapshot, buildReport, explanationFor, pendingExplanations, estimate, type LearnerState, type Response, type Scope, type SkillReport } from '@edu/learning';
 import { Ledger, type Tx } from '@edu/gamification';
 import { evaluate, localTime, transition, isTerminal, successStatusFor, type Rules } from '@edu/parental-control';
@@ -21,10 +21,10 @@ const DAY = 86_400_000;
 
 export type Maturity = 'tranquilo' | 'padrao' | 'desafiador';
 export interface User { id: string; role: Role; name: string; email: string; salt: string; hash: string; studentId?: string; schoolId?: string; familyId?: string }
-export interface Session { kind: 'diagnostic' | 'practice' | 'reassessment'; subject?: SubjectId; itemIds: string[]; idx: number; results: boolean[]; startedAt: number }
+export interface Session { kind: 'diagnostic' | 'practice' | 'reassessment'; subject?: SubjectId; /** prática focada numa habilidade da trilha */ skill?: string; itemIds: string[]; idx: number; results: boolean[]; startedAt: number }
 export interface Student {
   id: string; familyId: string; userId?: string; name: string; birthYear: number; bandOverride?: AgeBand; avatar: { color: string; face: string; spec?: import('../ui/art').AvatarSpec }; interests: string[];
-  learner: LearnerState; diagDone: boolean; /** diagnóstico de Português concluído */ diagPt?: boolean; practiceRounds: number; reassessRounds: number; session?: Session; shownExplanations: string[];
+  learner: LearnerState; /** ano escolar (1–9) da trilha de Português; sem valor = pela idade */ year?: number; lessonsSeen?: string[]; /** contador para sementes de variantes (nunca repete) */ vseq?: number; diagDone: boolean; /** diagnóstico de Português concluído */ diagPt?: boolean; practiceRounds: number; reassessRounds: number; session?: Session; shownExplanations: string[];
   rewards: { xpPerMinute: number; dailyCapMinutes: number }; ledger: Tx[]; schoolCode: string; games?: Record<string, { plays: number; bestStars: number }>; maturity?: Maturity; onboarded?: boolean;
 }
 export interface Device { id: string; familyId: string; studentId: string; name: string; platform: 'android' | 'ios'; online: boolean; permissionOk: boolean; lastHeartbeat: number | null; apps: { id: string; label: string; essential?: boolean }[]; rules: Rules }
@@ -56,7 +56,9 @@ function fresh(): DB {
       { id: 'school_active_student', name: 'Escola — por aluno ativo', audience: 'school', priceCents: null, currency: 'BRL', limits: { seats: null }, billing: 'critério de "aluno ativo" a definir', active: false },
     ] };
 }
-let db: DB = (() => { try { const r = read(); if (r) { const d = JSON.parse(r) as DB; if (d.v === 1) return d; } } catch { /* corrompido: recomeça */ } return fresh(); })();
+/** Migração: conteúdo novo do código entra no catálogo guardado no navegador (sem apagar nada). */
+function migrate(d: DB): DB { try { const c = ContentCatalog.fromJSON(d.catalog, Date.now, { allowDraft: true }); if (c.ensure(buildItemBank())) d.catalog = c.toJSON(); } catch { /* catálogo ilegível: mantém */ } return d; }
+let db: DB = (() => { try { const r = read(); if (r) { const d = JSON.parse(r) as DB; if (d.v === 1) return migrate(d); } } catch { /* corrompido: recomeça */ } return fresh(); })();
 let version = 0; const subs = new Set<() => void>();
 export function update(fn: (d: DB) => void) { fn(db); version++; write(JSON.stringify(db)); subs.forEach((s) => s()); }
 export function useDB(): DB { useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb); }, () => version); return db; }
@@ -140,13 +142,40 @@ export function setConsent(studentId: string, actorId: string, grant: boolean) {
   update((d) => { if (grant) { if (!hasConsent(d, studentId)) d.consents.push({ id: uid(), studentId, purpose: 'share_progress_with_school', grantedBy: actorId, at: Date.now() }); } else d.consents.filter((c) => c.studentId === studentId && !c.revokedAt).forEach((c) => (c.revokedAt = Date.now())); log(d, actorId, grant ? 'consent_grant' : 'consent_revoke', studentId); });
 }
 const studentOf = (id: string) => db.students.find((s) => s.id === id)!;
-export function startSession(studentId: string, kind: Session['kind'], subject: SubjectId = 'matematica') {
+const nextSeed = (s: Student, now: number) => ((now % 1_000_000) + (s.vseq = (s.vseq ?? 0) + 1) * 101) % 9_000_000;
+/** Prática focada numa habilidade: 8 variantes novas em níveis ao redor do que a criança já mostrou saber (sobem aos poucos). */
+/** Habilidades sem gerador (ex.: ordenar frases) usam os itens do banco, os ainda não vistos primeiro. */
+function bankItems(s: Student, skillId: string, n: number): Item[] { const seen = new Set(s.learner.responses.map((r) => r.itemId)); return catalog().servable().filter((i) => i.skillId === skillId).sort((a, b) => Number(seen.has(a.id)) - Number(seen.has(b.id)) || a.difficulty - b.difficulty).slice(0, n); }
+function focusItems(s: Student, skillId: string, now: number): string[] {
+  if (!hasGenerator(skillId)) { const b = bankItems(s, skillId, 8); return b.length ? b.map((i) => i.id) : []; }
+  const est = buildReport(s.learner, scope(), [skillId], now)[0]; const base = Math.min(4, Math.max(0, Math.round((est?.probability ?? 0.3) * 5) - (est && est.evidenceCount ? 0 : 1)));
+  const lv = [base, base, Math.min(5, base + 1), base, Math.min(5, base + 1), Math.min(5, base + 1), Math.min(5, base + 2), Math.min(5, base + 1)];
+  const items = lv.map((l) => variantOf(skillId, l, nextSeed(s, now)));
+  const c = ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: true }); c.ensure(items); db.catalog = c.toJSON(); return items.map((i) => i.id);
+}
+/** Duas atividades "tente você" da mini-aula (variantes novas), registradas como evidência de prática. */
+export function lessonItems(studentId: string, skillId: string): Item[] {
+  const s = studentOf(studentId); const now = Date.now(); let items: Item[] = [];
+  if (!hasGenerator(skillId)) return bankItems(s, skillId, 2);
+  update(() => { items = [1, 2].map((l) => variantOf(skillId, l, nextSeed(s, now))); const c = ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: true }); c.ensure(items); db.catalog = c.toJSON(); }); return items;
+}
+export const markLessonSeen = (studentId: string, skillId: string) => update(() => { const s = studentOf(studentId); s.lessonsSeen = [...new Set([...(s.lessonsSeen ?? []), skillId])]; });
+export const setYear = (studentId: string, year: number) => update((d) => { const s = d.students.find((x) => x.id === studentId)!; if (year <= 0) delete s.year; else s.year = Math.min(9, Math.max(1, Math.round(year))); log(d, studentId, 'year', String(s.year ?? 'auto')); });
+/** Atividades que a criança já viu viram VARIANTES novas (mesmo gerador, outra semente): a prática não se esgota nem repete a mesma conta. */
+function freshen(s: Student, items: Item[], now: number): string[] {
+  const seen = new Set(s.learner.responses.map((r) => r.itemId)); const add: Item[] = [];
+  const ids = items.map((it, k) => { if (!seen.has(it.id) || !hasGenerator(it.skillId)) return it.id; const v = variantOf(it.skillId, levelOfDifficulty(it.difficulty), nextSeed(s, now)); add.push(v); return v.id; });
+  if (add.length) { const c = ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: true }); c.ensure(add); db.catalog = c.toJSON(); }
+  return ids;
+}
+export function startSession(studentId: string, kind: Session['kind'], subject: SubjectId = 'matematica', focusSkill?: string) {
   const s = studentOf(studentId); const sc = scope(); const now = Date.now();
   update(() => {
     if (kind === 'diagnostic') s.session = { kind, subject, itemIds: [], idx: 0, results: [], startedAt: now };
-    else if (kind === 'practice') s.session = { kind, itemIds: planPractice(s.learner, sc, targetIds(s), 8, now).map((p) => p.item.id), idx: 0, results: [], startedAt: now };
+    else if (kind === 'practice' && focusSkill) s.session = { kind, skill: focusSkill, itemIds: focusItems(s, focusSkill, now), idx: 0, results: [], startedAt: now };
+    else if (kind === 'practice') s.session = { kind, itemIds: freshen(s, planPractice(s.learner, sc, targetIds(s), 8, now).map((p) => p.item), now), idx: 0, results: [], startedAt: now };
     else { const rep = buildReport(s.learner, sc, JOURNEY_IDS, now); const weak = rep.filter((r) => r.state === 'needs_support' || (r.evidenceCount >= 2 && r.probability < 0.6) || r.causes.some((c) => c.kind === 'misconception' && c.status === 'confirmada')).map((r) => r.skillId).slice(0, 4);
-      s.session = { kind, itemIds: reassessmentItems(s.learner, sc, weak.length ? weak : (s.diagDone ? MATH_IDS : PT_IDS).slice(0, 2), 2).map((i) => i.id), idx: 0, results: [], startedAt: now }; }
+      s.session = { kind, itemIds: freshen(s, reassessmentItems(s.learner, sc, weak.length ? weak : (s.diagDone ? MATH_IDS : PT_IDS).slice(0, 2), 2), now), idx: 0, results: [], startedAt: now }; }
   });
 }
 /** Próximo item da sessão (diagnóstica: adaptativo; demais: lista fixa). */
@@ -168,8 +197,8 @@ export function answer(studentId: string, item: Item, resp: Response, hintsUsed:
   return { grade: r.grade, xp: r.xp, minutes };
 }
 /** Rodada de minigame: registra evidência (tipo "game"), XP e minutos pelo mesmo motor e carteira das demais atividades. */
-export function answerGame(studentId: string, item: Item, resp: Response, hintsUsed: number) {
-  const s = studentOf(studentId); const now = Date.now(); const r = recordResponse(s.learner, item, resp, { hintsUsed, at: now, phase: 'game' }); let minutes = 0;
+export function answerGame(studentId: string, item: Item, resp: Response, hintsUsed: number, phase: 'game' | 'practice' = 'game') {
+  const s = studentOf(studentId); const now = Date.now(); const r = recordResponse(s.learner, item, resp, { hintsUsed, at: now, phase }); let minutes = 0;
   update(() => { s.learner = r.state; const l = ledgerOf(s); const key = `${item.id}@${now}`; l.post(s.id, 'xp', Math.max(1, r.xp), 'activity', `xp:${key}`); minutes = l.earnMinutes(s.id, Math.max(1, r.xp), s.rewards, new Date().setHours(0, 0, 0, 0), `min:${key}`); s.ledger = l.export(); });
   return { grade: r.grade, xp: r.xp, minutes };
 }

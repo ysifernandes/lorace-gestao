@@ -42,6 +42,10 @@ ok((await band()) === 'aventureiros', 'maturidade "mais tranquilo" leva de 11–
 
 console.log('6) Caio (6): só jogos visuais'); await login('Aluno Caio (6)'); await page.locator('.ax-side').getByRole('link', { name: 'Jogos' }).click(); await page.waitForTimeout(400); const kids = await page.locator('.gm-hub .gm-info b').allInnerTexts(); ok(kids.length === 4 && kids.every((t: string) => /Fazenda|Rua dos Sons|Formas|Mercado/.test(t)), `5–7 anos: ${kids.join(' | ')} (sem jogos que exigem leitura)`); await page.screenshot({ path: `${OUT}/jogos-caio.png` }); await logout();
 
+console.log('6c) Aula e trilha de Português no tema escuro (adolescente)'); await login('Aluno Davi (13)');
+for (const route of ['#/s/aula/pt.subject.predicate', '#/s/estudar']) { await page.goto(URL + route); await page.waitForTimeout(800); await axe(`Davi ${route}`); }
+await page.goto(URL + '#/s/estudar'); await page.waitForTimeout(500); ok(/Minha trilha de Português · 8º ano/.test(await page.locator('main').innerText()), 'Davi (13 anos) vê a trilha do 8º ano (ano pela idade)'); await page.screenshot({ path: `${OUT}/trilha-davi.png` });
+await page.goto(URL + '#/s/aula/pt.subject.predicate'); await page.waitForTimeout(500); ok((await page.locator('.ax-lblock').count()) >= 3, 'aula com regra, exemplo e dica'); await logout();
 console.log('6b) Sair fora do painel (regressão: aluno preso fora da tela inicial)');
 for (const [w, h] of [[1440, 900], [390, 844]] as const) { await page.setViewportSize({ width: w, height: h }); await login('Aluno Caio (6)'); await page.goto(URL + '#/s/jogos'); await page.waitForTimeout(500);
   const vis = w >= 1024 ? await page.locator('.ax-side').getByRole('button', { name: 'Sair' }).isVisible() : (await page.getByRole('button', { name: 'Menu do aluno' }).filter({ visible: true }).count()) > 0; ok(vis, `${w}px: Sair acessível na página de jogos`); await logout(); ok((await page.getByRole('button', { name: 'Entrar' }).count()) > 0, `${w}px: sair leva ao login`); }

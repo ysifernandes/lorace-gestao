@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { evolution, type Response } from '@edu/learning';
 import { MISCONCEPTIONS } from '@edu/content-math';
-import { useDB, currentUser, bandOf, balances, reportFor, startSession, currentItem, answer, finishSession, abandonSession, nextExplanation, skillName, scope, type Student, type DB } from '../store/db';
+import { useDB, currentUser, bandOf, balances, reportFor, startSession, currentItem, answer, finishSession, abandonSession, nextExplanation, skillName, scope, setYear, ageOf, type Student, type DB } from '../store/db';
+import { trailOf, yearFromAge } from '../store/trail';
 import { Card, Btn, Badge, Progress, StateBadge, Ring, LineChart, Notice } from '../ui';
 import { Axolotl } from '../ui/axolotl';
 import { ActivityPlayer, FractionBar, type Feedback } from '../activities';
@@ -14,9 +15,9 @@ export function useStudent(): { d: DB; s: Student } {
 const KID = (b: string) => b === 'exploradores' || b === 'aventureiros';
 
 export function StudentSession() {
-  const { s } = useStudent(); const [q] = useSearchParams(); const kind = (q.get('kind') ?? 'practice') as 'diagnostic' | 'practice' | 'reassessment'; const subject = (q.get('subject') === 'portugues' ? 'portugues' : 'matematica') as 'matematica' | 'portugues'; const band = bandOf(s); const nav = useNavigate();
+  const { s } = useStudent(); const [q] = useSearchParams(); const kind = (q.get('kind') ?? 'practice') as 'diagnostic' | 'practice' | 'reassessment'; const subject = (q.get('subject') === 'portugues' ? 'portugues' : 'matematica') as 'matematica' | 'portugues'; const focusSkill = q.get('skill') ?? undefined; const band = bandOf(s); const nav = useNavigate();
   const started = useRef(false); const [shown, setShown] = useState<Item | null>(null); const [done, setDone] = useState(false); const [err, setErr] = useState('');
-  useEffect(() => { if (started.current) return; started.current = true; try { if (!s.session || s.session.kind !== kind || (kind === 'diagnostic' && (s.session.subject ?? 'matematica') !== subject)) startSession(s.id, kind, subject); const it = currentItem(s.id); if (it) setShown(it); else setDone(true); } catch (e) { setErr((e as Error).message); } }, []);
+  useEffect(() => { if (started.current) return; started.current = true; try { if (!s.session || s.session.kind !== kind || (kind === 'diagnostic' && (s.session.subject ?? 'matematica') !== subject) || (kind === 'practice' && (s.session.skill ?? undefined) !== focusSkill)) startSession(s.id, kind, subject, focusSkill); const it = currentItem(s.id); if (it) setShown(it); else setDone(true); } catch (e) { setErr((e as Error).message); } }, []);
   if (err) return <div className="ax-page"><Notice tone="bad">{err}</Notice></div>;
   const total = kind === 'diagnostic' ? 24 : s.session?.itemIds.length ?? 0; const idx = s.session?.idx ?? 0;
   if (done || !s.session) return <Summary kind={kind} s={s} />;
@@ -38,6 +39,7 @@ function Summary({ kind, s }: { kind: 'diagnostic' | 'practice' | 'reassessment'
   return <div className="ax-page"><Card className="hero"><div className="row"><Axolotl state="comemorando" size={120} cap /><div><h1>{kind === 'diagnostic' ? 'Diagnóstico concluído!' : kind === 'practice' ? 'Treino concluído!' : 'Reavaliação concluída!'}</h1><p>{kind === 'diagnostic' ? `Você respondeu ${n} atividades. Agora sabemos por onde começar.` : `Você acertou ${ok} de ${n}. O que importa é o que você aprendeu no caminho.`}</p></div></div></Card>
     {kind === 'diagnostic' && <Card><h3>O que descobrimos</h3>{rep.filter((r) => r.evidenceCount > 0).map((r) => <p key={r.skillId} className="row"><StateBadge s={r.state} kid={KID(bandOf(s))} /> {r.name}</p>)}<p className="sm muted">Habilidades não testadas foram inferidas pelas mais avançadas que você acertou e podem ser confirmadas na prática.</p></Card>}
     {kind === 'reassessment' && <Card><h3>Sua evolução</h3>{improved.length ? improved.map((r) => { const e = evolution(s.learner, r.skillId); return <p key={r.skillId}>📈 <b>{r.name}</b>: de {Math.round((e.before?.p ?? 0) * 100)}% para {Math.round((e.after?.p ?? 0) * 100)}% (estimativa, confiança {r.confidenceLabel})</p>; }) : <p className="muted">Ainda não há mudança clara nas estimativas — continue praticando.</p>}</Card>}
+    {kind === 'practice' && ses?.skill && (() => { const tr = trailOf(s.year ?? yearFromAge(ageOf(s)), rep, s.lessonsSeen); const node = tr.nodes.find((n) => n.skill.id === ses.skill); return <Card><h3>Trilha de Português</h3>{node?.status === 'done' ? <p>Você consolidou <b>{node.skill.name}</b>! 🎉</p> : <p><b>{node?.skill.name}</b> ainda está em andamento: mais algumas práticas em dias diferentes mostram que ficou firme.</p>}{tr.current && tr.current.skill.id !== ses.skill && <p>Próxima da trilha: <b>{tr.current.skill.name}</b>. <Btn onClick={() => nav(`/s/aula/${tr.current!.skill.id}`)}>Ver a aula</Btn></p>}{tr.canAdvance && <p>Você concluiu a trilha do {tr.year}º ano! <Btn onClick={() => { setYear(s.id, tr.year + 1); nav('/s/estudar'); }}>Começar o {tr.year + 1}º ano</Btn></p>}</Card>; })()}
     <div className="row">{unseen.length > 0 && <Btn onClick={() => nav('/s/explain')}>💡 Ver explicação</Btn>}<Btn variant="ghost" onClick={() => nav('/s/progress')}>Ver minha evolução</Btn><Btn variant="ghost" onClick={() => nav('/s')}>Início</Btn></div></div>;
 }
 

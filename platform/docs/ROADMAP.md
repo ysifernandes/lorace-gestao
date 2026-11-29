@@ -42,3 +42,7 @@ Legenda: ✅ implementado+testado · 🟡 parcial · 📝 escrito, não validado
 | Jogos 5–7 áudio-primeiro (voz do aparelho) | ✅ implementado e testado (e2e:audio); áudio gravado profissional: pendente |
 | Conteúdo ampliado (18 habilidades novas) | ✅ rascunho autoral testado; revisão pedagógica e BNCC: pendentes |
 | Português na jornada adaptativa (diagnóstico/plano/relatório) | ✅ implementado e testado (conteúdo em rascunho); mapa do professor: pendente |
+| Português 1º–9º ano: trilha por ano, mini-aulas, prática que se renova, avanço automático | ✅ implementado e testado (conteúdo em rascunho; revisão e BNCC pendentes) |
+| Mesmo modelo para Matemática (aulas por habilidade, trilha por ano) | pendente |
+| Ciências, História, Geografia, Inglês | pendente |
+| Produção de texto e oralidade (avaliação) | pendente (exige correção humana/IA revisada) |

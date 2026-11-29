@@ -16,6 +16,8 @@ export interface Review {
 export interface Skill {
   id: string; subject: 'matematica' | 'portugues'; unit: string; name: string; description: string;
   prerequisites: string[]; ageMin: number; ageMax: number;
+  /** Ano escolar (1–9) e bimestre (1–4) da trilha curricular; ausente = fora da trilha anual. */
+  year?: number; term?: number;
   /** Código oficial da BNCC SOMENTE depois de conferido no documento oficial. Nulo = não verificado (nunca preencher "de memória"). */
   bnccCode: string | null;
   /** Descrição textual da área/objeto da BNCC a conferir (não é código). */
@@ -57,3 +59,7 @@ export interface Misconception {
   category: 'conceptual' | 'procedural' | 'text_interpretation' | 'practical_application' | 'occasional';
 }
 export interface ExplanationVariant { method: 'passo_a_passo' | 'visual' | 'historia' | 'contraexemplo'; title: string; body: string[]; }
+
+/** Mini-aula de uma habilidade: blocos curtos (explicação, regra, exemplo, dica) mostrados antes da prática. */
+export interface LessonBlock { t: 'text' | 'rule' | 'example' | 'tip'; title?: string; body: string[] }
+export interface Lesson { skillId: string; title: string; blocks: LessonBlock[] }

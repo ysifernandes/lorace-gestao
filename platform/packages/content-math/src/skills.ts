@@ -1,4 +1,5 @@
 import type { Skill } from './types';
+import { PT_DEFS, LEGACY_YEAR_TERM } from './ptcur';
 const S = (id: string, subject: Skill['subject'], unit: string, name: string, description: string, prerequisites: string[], ageMin: number, ageMax: number, bnccLookup: string): Skill =>
   ({ id, subject, unit, name, description, prerequisites, ageMin, ageMax, bnccCode: null, bnccLookup });
 
@@ -59,4 +60,7 @@ export const PT_SKILLS: Skill[] = [
   S('pt.punct', 'portugues', 'Gramática', 'Pontuação', 'Escolher o sinal final e usar vírgula em listas.', ['pt.write.sentence'], 7, 12, 'Análise linguística — pontuação'),
   S('pt.synonym', 'portugues', 'Léxico', 'Sinônimos e antônimos', 'Reconhecer palavras de significado parecido ou oposto.', ['pt.vocab.context'], 8, 12, 'Análise linguística — relações de sentido entre palavras'),
 ];
+// ---- Currículo de Português 1º–9º ano (ver ptcur/): habilidades da trilha anual ----
+for (const d of PT_DEFS) PT_SKILLS.push({ id: d.id, subject: 'portugues', unit: d.unit, name: d.name, description: d.description, prerequisites: d.prereqs, ageMin: d.year + 4, ageMax: d.year + 8, bnccCode: null, bnccLookup: `Língua Portuguesa — ${d.unit} (${d.year}º ano)`, year: d.year, term: d.term });
+for (const s of PT_SKILLS) { const yt = LEGACY_YEAR_TERM[s.id]; if (yt) { s.year = yt[0]; s.term = yt[1]; } }
 export const ALL_SKILLS: Skill[] = [...MATH_SKILLS, ...PT_SKILLS];

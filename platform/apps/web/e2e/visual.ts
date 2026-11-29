@@ -81,6 +81,11 @@ for (const [w, h] of [[1440, 900], [390, 844]] as const) {
   for (const v of res) console.log(`   · ${w}px axe ${v.impact} ${v.id} ×${v.n}: ${v.sample}`);
   const bad = res.filter((v: any) => v.impact === 'critical' || v.impact === 'serious'); ok(bad.length === 0, `${w}px: sem violações críticas/sérias de acessibilidade (${res.length} no total)`);
 }
+console.log('5b) Aula e trilha de Português (axe + celular)');
+for (const [w, h] of [[1440, 900], [390, 844], [360, 640]] as const) { await page.setViewportSize({ width: w, height: h });
+  for (const route of ['#/s/aula/pt.noun', '#/s/estudar']) { await page.goto(URL + route); await page.waitForTimeout(900); await page.addScriptTag({ content: axeSrc });
+    const res = await page.evaluate(async () => (await (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((v: any) => ({ id: v.id, impact: v.impact, sample: v.nodes[0]?.html?.slice(0, 80) }))); for (const v of res) console.log(`   · ${w}px ${route} axe ${v.impact} ${v.id}: ${v.sample}`);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1); ok(res.filter((v: any) => v.impact === 'critical' || v.impact === 'serious').length === 0 && !over, `${w}px ${route}: sem violações sérias e sem rolagem lateral`); } }
 console.log('6) Desempenho');
 await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(URL + '#/s'); await page.reload(); await page.waitForTimeout(1000);
 const perf = await page.evaluate(() => { const n = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming; return { dcl: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd), nodes: document.querySelectorAll('*').length, heapMB: Math.round(((performance as any).memory?.usedJSHeapSize ?? 0) / 1048576) }; });

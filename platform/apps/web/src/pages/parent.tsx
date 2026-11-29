@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { examPrepSchedule } from '@edu/pedagogy';
 import { Ledger } from '@edu/gamification';
 import { MATH_SKILLS } from '@edu/content-math';
-import { useDB, currentUser, addStudent, ageOf, ageBandOf, setProfile, INTERESTS, type Maturity, bandOf, balances, levelInfo, reportFor, setConsent, addExam, setRewards, startPairing, completePairing, issueCommand, simulatorSync, setSim, appState, decideTime, sweep, skillName, visibleStudents, canSee, type Student, type Device } from '../store/db';
+import { useDB, currentUser, addStudent, ageOf, ageBandOf, setProfile, setYear, INTERESTS, type Maturity, bandOf, balances, levelInfo, reportFor, setConsent, addExam, setRewards, startPairing, completePairing, issueCommand, simulatorSync, setSim, appState, decideTime, sweep, skillName, visibleStudents, canSee, type Student, type Device } from '../store/db';
 import { Card, Btn, Badge, Notice, Tabs, Modal, StateBadge, ConfBadge, LineChart, Progress, Avatar, toast } from '../ui';
 
 const BAND = { exploradores: '5–7 anos · Exploradores', aventureiros: '8–10 anos · Aventureiros', desafiadores: '11–13 anos · Desafiadores', estrategistas: '14–17 anos · Estrategistas' } as const;
@@ -56,6 +56,7 @@ function ProfileCard({ s }: { s: Student }) {
   const age = ageOf(s); const nominal = ageBandOf(s); const eff = bandOf(s);
   return <Card><h3>Perfil de aprendizagem</h3><p className="sm">Idade: <b>{age} anos</b> (calculada pelo ano de nascimento que você informou) · Estilo atual: <b>{BAND_NAME[eff]}</b>{eff !== nominal ? <> (ajustado a partir de {BAND_NAME[nominal]})</> : null}</p>
     <label htmlFor={`mat${s.id}`}>Estilo dos desafios</label><select id={`mat${s.id}`} value={s.maturity ?? 'padrao'} onChange={(e) => setProfile(s.id, { maturity: e.target.value as Maturity })}><option value="tranquilo">Mais tranquilo</option><option value="padrao">Recomendado para a idade</option><option value="desafiador">Mais desafiador</option></select>
+    <label htmlFor={`ano${s.id}`}>Ano escolar (trilha de Português)</label><select id={`ano${s.id}`} value={s.year ?? 0} onChange={(e) => setYear(s.id, Number(e.target.value))}><option value={0}>Automático (pela idade: {Math.min(9, Math.max(1, age - 5))}º ano)</option>{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => <option key={y} value={y}>{y}º ano</option>)}</select>
     <p className="sm muted">Interesses: {s.interests.length ? s.interests.map((i) => INTERESTS.find((x) => x[0] === i)?.[1] ?? i).join(', ') : s.onboarded ? 'nenhum informado' : 'a criança escolhe no primeiro acesso'}.</p><p className="sm muted">O conteúdo (o que estudar) é definido pelo diagnóstico, não pela idade. A faixa 14–17 só é liberada a partir de 13 anos.</p></Card>;
 }
 function Summary({ s }: { s: Student }) {

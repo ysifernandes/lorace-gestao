@@ -83,3 +83,10 @@ Feedback: jogos "infantis" demais para 11+; é preciso identificar a idade e ada
 - **Teste**: 136 unitários; `e2e` cobre o diagnóstico de Português pela interface.
 - Pendente: mapa do professor/gestor ainda só tem colunas de Matemática; jogos de Português para 8–17; Ciências, História, Geografia e Inglês.
 
+## 0.8.0 — Português completo (1º–9º ano): trilha, aulas, banco que se renova
+- **Currículo** (rascunho): 40 habilidades novas + 12 anteriores = 52, em 9 anos/4 bimestres, cada uma com mini-aula e gerador por tabela (docs/CURRICULO_PORTUGUES.md). 5 habilidades antigas ganharam gerador (os itens fixos delas foram substituídos).
+- **Fluxo**: trilha do ano → aula → "tente você" → prática focada (8 variantes) → avanço automático → oferta do ano seguinte. Página `/s/aula/:skill`, card "Minha trilha de Português" em Estudar, missão do início (aula, prática da trilha, trilha concluída), seletor "Ano escolar" para o responsável.
+- **Atividades que se renovam**: `variantOf/resolveItem` (ids `skill.n~seed`), `freshen` troca atividades já vistas por variantes novas; contador de sementes por aluno. Migração do catálogo guardado no navegador (`ContentCatalog.ensure`): conteúdo novo do código entra sem apagar edições.
+- **Testes**: 151 unitários (+15); novos `ptcur.test.ts` e `trail.test.ts`; `e2e` cobre aula → prática focada → trilha; `e2e:visual` e `e2e:teens` verificam aula/trilha (axe, celular, tema escuro). Banco: 89 habilidades, 539 itens, 126 equívocos.
+- **Correções achadas pelos testes**: contraste do item ativo do menu e de botões/etiquetas no tema escuro do adolescente; ids de variantes repetidos.
+- **Limitações**: ver docs/CURRICULO_PORTUGUES.md (produção de texto e oralidade sem avaliação; profundidade de 4–8 habilidades por ano; conteúdo sem revisão profissional).

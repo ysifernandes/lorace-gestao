@@ -3,8 +3,10 @@ export * from './skills';
 export * from './misconceptions';
 export * from './generators';
 export { tokenName } from './early';
+export { PT_LESSONS, PT_DEFS } from './ptcur';
+export type { Lesson, LessonBlock } from './types';
 export { gcd, lcm, mulberry32, ri, shuffle } from './rng';
-import { ALL_SKILLS } from './skills';
+import { ALL_SKILLS, PT_SKILLS } from './skills';
 import { buildItemBank } from './generators';
 import { MISCONCEPTIONS, EXPLANATIONS } from './misconceptions';
 
@@ -47,13 +49,9 @@ export const MATH_WORLDS: World[] = [
   { id: 'algebra', name: 'Laboratório de Álgebra', theme: 'Proporção e equações', skillIds: ['ratio.prop', 'alg.eq1'] },
   { id: 'dados', name: 'Estádio de Dados', theme: 'Estatística', skillIds: ['data.mean'] },
 ];
-/** Mundos de Português (editorial: nomes e ordem das fases; cada fase = uma habilidade do grafo). */
-export const PT_WORLDS: World[] = [
-  { id: 'vila-letras', name: 'Vila das Letras', theme: 'Letras, sons e sílabas', skillIds: ['pt.letter.sound', 'pt.syllable', 'pt.rhyme'] },
-  { id: 'floresta-historias', name: 'Floresta das Histórias', theme: 'Leitura e vocabulário', skillIds: ['pt.read.literal', 'pt.read.infer', 'pt.vocab.context', 'pt.synonym'] },
-  { id: 'ilha-gramatica', name: 'Ilha da Gramática', theme: 'Gramática e pontuação', skillIds: ['pt.gram.agree', 'pt.verb.tense', 'pt.punct'] },
-  { id: 'oficina-escrita', name: 'Oficina de Escrita', theme: 'Frases e ortografia', skillIds: ['pt.write.sentence', 'pt.spell.rules'] },
-];
+/** Mundos de Português: um por ano escolar (trilha 1º–9º ano), com as habilidades na ordem dos bimestres. */
+const PT_YEAR_WORLD: [string, string][] = [['Vila das Letras', 'Alfabetização'], ['Bosque das Palavras', 'Palavras e frases'], ['Floresta das Histórias', 'Substantivos, adjetivos e histórias'], ['Ilha da Gramática', 'Gramática e gêneros'], ['Montanha dos Textos', 'Ideias, pronomes e ortografia'], ['Cidade das Narrativas', 'Sujeito, narrativa e sentidos'], ['Porto das Opiniões', 'Fato, opinião e parágrafo'], ['Torre dos Períodos', 'Orações, argumentos e ironia'], ['Observatório da Língua', 'Regência, crase e coesão']];
+export const PT_WORLDS: World[] = PT_YEAR_WORLD.map(([name, theme], i) => ({ id: `pt-ano-${i + 1}`, name, theme: `${i + 1}º ano: ${theme}`, skillIds: PT_SKILLS.filter((k) => k.year === i + 1).sort((a, b) => (a.term ?? 0) - (b.term ?? 0)).map((k) => k.id) }));
 export const ALL_WORLDS: World[] = [...MATH_WORLDS, ...PT_WORLDS];
 /** Agrupamento usado no card "Meu Desempenho". */
 export const PERFORMANCE_GROUPS: { id: string; name: string; match: (skillId: string) => boolean }[] = [
@@ -64,7 +62,7 @@ export const PERFORMANCE_GROUPS: { id: string; name: string; match: (skillId: st
   { id: 'medidas', name: 'Medidas, decimais e geometria', match: (s) => s.startsWith('meas.') || s.startsWith('dec.') || s.startsWith('int.') || s === 'geo.perim' || s === 'geo.area' },
   { id: 'prob', name: 'Problemas matemáticos', match: (s) => s.startsWith('prob.') },
   { id: 'avancado', name: 'Porcentagem, álgebra e dados', match: (s) => s.startsWith('perc.') || s.startsWith('ratio.') || s.startsWith('alg.') || s.startsWith('data.') || s.startsWith('fin.') },
-  { id: 'alfab', name: 'Letras, sons e sílabas', match: (s) => s === 'pt.letter.sound' || s === 'pt.syllable' || s === 'pt.rhyme' },
-  { id: 'texto', name: 'Interpretação de texto', match: (s) => s.startsWith('pt.read.') || s === 'pt.vocab.context' || s === 'pt.synonym' },
-  { id: 'gram', name: 'Gramática, pontuação e escrita', match: (s) => s === 'pt.gram.agree' || s === 'pt.verb.tense' || s === 'pt.punct' || s === 'pt.write.sentence' || s === 'pt.spell.rules' },
+  { id: 'pt13', name: 'Português: 1º ao 3º ano', match: (s) => (PT_SKILLS.find((k) => k.id === s)?.year ?? 99) <= 3 },
+  { id: 'pt46', name: 'Português: 4º ao 6º ano', match: (s) => { const y = PT_SKILLS.find((k) => k.id === s)?.year ?? 0; return y >= 4 && y <= 6; } },
+  { id: 'pt79', name: 'Português: 7º ao 9º ano', match: (s) => (PT_SKILLS.find((k) => k.id === s)?.year ?? 0) >= 7 },
 ];
