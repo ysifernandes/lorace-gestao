@@ -38,4 +38,11 @@ describe('Português 1º–9º ano (rascunho autoral)', () => {
     for (const s of ALL_SKILLS) for (const p of s.prerequisites) { const ps = by.get(p)!; if (s.year && ps.year) expect(ps.year, `${s.id} depende de ${p}`).toBeLessThanOrEqual(s.year); }
     for (const d of MAT_DEFS) expect(buildItemBank().filter((i) => i.skillId === d.id).length, d.id).toBe(6);
   });
+
+  it('bloco 1º–3º: toda aula está no formato v2 (para que serve, exemplo resolvido, erro comum) e as do 1º ano têm narração curta', () => {
+    for (const s of ALL_SKILLS.filter((k) => (k.year ?? 9) <= 3)) { const l = LESSONS[s.id]!; const kinds = l.blocks.map((b) => b.t);
+      expect(kinds, `${s.id}`).toContain('why'); expect(kinds, `${s.id}`).toContain('worked'); expect(kinds, `${s.id}`).toContain('mistake'); expect(l.blocks.length, s.id).toBeGreaterThanOrEqual(5);
+      expect(l.blocks.filter((b) => b.t === 'worked').every((b) => !!b.title && b.body.length >= 1), s.id).toBe(true); expect(l.blocks.filter((b) => b.t === 'mistake').every((b) => b.body.length >= 2), s.id).toBe(true);
+      if (s.year === 1) { expect(l.say, `${s.id} sem narração`).toBeTruthy(); expect(l.say!.length, s.id).toBeLessThanOrEqual(200); } }
+  });
 });

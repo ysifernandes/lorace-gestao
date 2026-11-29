@@ -52,6 +52,11 @@ for (const [w, h] of [[360, 640], [390, 844]] as const) { await mp.setViewportSi
   await mp.goto(URL + '#/s/jogos'); await mp.waitForTimeout(500); ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), `${w}px: central de jogos sem rolagem lateral`); }
 await mp.screenshot({ path: `${OUT}/mobile-hub.png` }); await mctx.close();
 
+console.log('3c) Mini-aula do 1º ano: formato v2 e narração gravada'); await page.setViewportSize({ width: 1280, height: 900 }); await page.goto(URL + '#/s/aula/num.count'); await page.waitForTimeout(700);
+for (const k of ['why', 'worked', 'mistake', 'step']) ok((await page.locator(`.ax-lblock.${k}`).count()) >= 1, `aula tem bloco "${k}"`); ok((await page.locator('.ax-lblock .fg-count').count()) >= 1, 'aula mostra figura de objetos para contar');
+{ const before = (await said()).length; await page.getByRole('button', { name: /^Ouvir a aula/ }).click(); const after = await waitSaid(before + 1); ok(after.length === before + 1 && after.at(-1)!.length === 1, 'narração da aula toca como UM clipe gravado (frase inteira)'); }
+for (const [w, h] of [[360, 640], [390, 844]] as const) { await page.setViewportSize({ width: w, height: h }); await page.goto(URL + '#/s/aula/add.make10'); await page.waitForTimeout(600); ok(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), `${w}px: aula sem rolagem lateral`); }
+await page.setViewportSize({ width: 1280, height: 900 });
 console.log('4) Diagnóstico de 5–7 com figuras e voz'); await page.goto(URL + '#/s/session?kind=diagnostic'); await page.waitForTimeout(700); const q = await page.locator('h2').first().innerText(); ok(q.length > 5, `primeira pergunta: "${q}"`); ok((await page.getByRole('button', { name: /^Ouvir/ }).count()) >= 1, 'botão Ouvir também no diagnóstico');
 ok(errors.length === 0, `sem erros de console/JS (${errors.length}${errors[0] ? ': ' + errors[0].slice(0, 90) : ''})`);
 await browser.close(); console.log(fails ? `\nFALHAS: ${fails}` : '\nAUDIO OK'); process.exit(fails ? 1 : 0);

@@ -10,6 +10,6 @@
 - `pnpm audio:build` mostra o que falta e o custo em caracteres; `pnpm audio:build --generate` gera só os clipes que faltam (incremental). A chave da ElevenLabs **não está no código**: a chamada passa pelo proxy autenticado do ambiente.
 
 ## Custos e limites
-- Gerado nesta versão: 137 clipes ≈ 1.100 caracteres. Plano atual (Starter): 30.504 caracteres/mês — acompanhar o saldo antes de ampliar o conteúdo falado.
+- Gerado até agora: 156 clipes (137 de jogos e atividades + 19 narrações de aula do 1º ano, frases inteiras) ≈ 2.600 caracteres. Plano atual (Starter): 30.504 caracteres/mês — acompanhar o saldo antes de ampliar o conteúdo falado.
 - Conteúdo novo que mude o universo (outro jogo, outras palavras) exige rodar `audio:build --generate`; o teste `audio.test.ts` falha se algum texto possível não estiver coberto.
 - **Pendente/atenção:** (1) licença comercial da voz — a voz é da biblioteca compartilhada da ElevenLabs; confirmar no plano contratado que o uso comercial/em produto infantil é permitido; (2) revisão auditiva por pessoa (não consegui ouvir os clipes; só validei formato, duração e que tocam sem erro); (3) frases longas (dicas, justificativas, explicações do tutor) **não** são faladas por clipes.

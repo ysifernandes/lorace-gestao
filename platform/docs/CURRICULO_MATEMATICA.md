@@ -27,3 +27,6 @@ Total: 66 habilidades de Matemática, todas com mini-aula e gerador.
 - Sem demonstrações, gráficos desenhados (as tabelas/gráficos são descritos em texto), geometria dinâmica nem problemas abertos com resposta escrita.
 - Álgebra e funções do 8º–9º ano estão no básico (sem sistemas, fatoração, trigonometria, estatística avançada).
 - Aulas são texto curto, sem vídeo e sem áudio gravado.
+
+## Aulas v2 (bloco 1º–3º ano — feito)
+As 29 habilidades de Matemática do 1º ao 3º ano seguem o formato novo: *Para que serve* → explicação (com figura quando faz sentido) → regra ou passo a passo → *exemplos resolvidos* → *erros comuns* (equívoco e jeito certo) → dica → "tente você". Aulas do 1º ano têm narração gravada. Blocos 4º–7º e 8º–9º ainda estão no formato curto (v1).

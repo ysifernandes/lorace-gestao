@@ -59,7 +59,7 @@ export const PT_Y4_6: PtDef[] = [
     ] } },
 
   /* ================= 5º ANO ================= */
-  { id: 'pt.main.idea', year: 5, term: 1, unit: 'Leitura', name: 'Ideia principal', description: 'Identificar a ideia principal de um texto curto.', prereqs: ['pt.read.infer'],
+  { id: 'pt.main.idea', year: 5, term: 1, unit: 'Leitura', name: 'Ideia principal', description: 'Identificar a ideia principal de um texto curto.', prereqs: ['pt.read.infer', 'pt.title.theme'],
     mis: ['pt_main_idea_detail', 'Escolheu um detalhe como ideia principal', 'Trocou o assunto central por uma informação secundária ou por algo que o texto não diz.', 'O assunto de todo o texto', 'A ideia principal resume o texto inteiro. Detalhes explicam ou dão exemplos. Teste: a frase vale para o texto todo ou só para uma parte?'],
     q: [
       ['Qual é a ideia principal do texto?', 'Como as abelhas produzem mel', ['As flores são coloridas', 'Onde as abelhas dormem', 'Por que o mel é doce'], 'O texto inteiro explica como as abelhas fazem o mel.', undefined, 'As abelhas fazem mel a partir do néctar das flores. Elas voam de flor em flor e levam o néctar para a colmeia. Lá, ele se transforma em mel.'],
@@ -191,7 +191,7 @@ export const PT_Y4_6: PtDef[] = [
       ['rule', 'Alguns recursos', ['Comparação: usa “como” (rápida como um raio).', 'Metáfora: compara sem “como” (ele é uma fera).', 'Hipérbole: exagero (chorar rios de lágrimas).']],
       ['tip', 'Dica', ['Pergunte: isso pode acontecer de verdade? Se não, procure o sentido figurado.']],
     ] } },
-  { id: 'pt.narrative', year: 6, term: 3, unit: 'Leitura', name: 'Elementos da narrativa', description: 'Reconhecer personagens, tempo, espaço, conflito, clímax e narrador.', prereqs: ['pt.story.order'],
+  { id: 'pt.narrative', year: 6, term: 3, unit: 'Leitura', name: 'Elementos da narrativa', description: 'Reconhecer personagens, tempo, espaço, conflito, clímax e narrador.', prereqs: ['pt.story.order', 'pt.fable'],
     mis: ['pt_narrative_element', 'Confundiu elementos da narrativa', 'Trocou personagem, espaço, tempo, conflito ou narrador.', 'As peças de uma história', 'Personagens: quem participa. Espaço: onde. Tempo: quando. Conflito: o problema. Clímax: o momento de maior tensão. Desfecho: como termina. Narrador: quem conta (1ª pessoa participa; 3ª pessoa conta de fora).'],
     q: [
       ['Quem é a personagem principal?', 'Clara', ['O velho sábio', 'Os vizinhos', 'O padeiro'], 'A história é sobre Clara.', undefined, 'Era uma vez, numa pequena vila, uma menina chamada Clara. Todas as manhãs, ela levava pão aos vizinhos. Um dia, perdeu o caminho e encontrou um velho sábio.'],

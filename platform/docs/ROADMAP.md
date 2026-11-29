@@ -46,3 +46,6 @@ Legenda: ✅ implementado+testado · 🟡 parcial · 📝 escrito, não validado
 | Matemática 1º–9º ano: trilha por ano, mini-aulas, prática que se renova | ✅ implementado e testado (conteúdo em rascunho; revisão e BNCC pendentes) |
 | Ciências, História, Geografia, Inglês | pendente |
 | Produção de texto e oralidade (avaliação) | pendente (exige correção humana/IA revisada) |
+| Aulas v2 (bloco 1º–3º): para que serve, exemplos resolvidos, erros comuns, figuras | ✅ implementado e testado (rascunho; revisão pendente) |
+| Aulas v2 (bloco 4º–7º) | pendente |
+| Aulas v2 (bloco 8º–9º) | pendente |

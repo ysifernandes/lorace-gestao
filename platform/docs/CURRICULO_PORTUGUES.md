@@ -33,3 +33,6 @@ Total: 52 habilidades de Português (40 novas + 12 anteriores), todas com mini-a
 - A profundidade por ano é de **4 a 8 habilidades**; um ano letivo real tem mais tópicos e mais exercícios por tópico. É uma base para validar o formato, não o currículo completo.
 - Aulas são texto curto: sem vídeo, sem áudio gravado (a leitura em voz alta usa a voz do aparelho).
 - "Consolidada" pode vir também de **inferência do diagnóstico** (habilidades abaixo das que o aluno domina), e não só de atividades próprias.
+
+## Aulas v2 (bloco 1º–3º ano — feito)
+As 26 habilidades de Português do 1º ao 3º ano seguem o formato novo (para que serve, passo a passo, exemplos resolvidos, erros comuns). 5 habilidades novas no bloco: maiúsculas, tipos de frase, título e assunto, dicionário, fábulas. Aulas do 1º ano têm narração gravada. Blocos 4º–7º e 8º–9º ainda no formato curto (v1).

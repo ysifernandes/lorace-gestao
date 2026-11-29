@@ -6,15 +6,15 @@ const S = (id: string, subject: Skill['subject'], unit: string, name: string, de
 // bnccCode = null em TODOS: nenhum código foi conferido no documento oficial ainda (ver docs/KNOWLEDGE_BASE.md §Verificação BNCC).
 export const MATH_SKILLS: Skill[] = [
   S('add.facts', 'matematica', 'Adição e subtração', 'Adição: fatos básicos', 'Somar quantidades pequenas (até ~20) com fluência.', ['num.count', 'num.order'], 5, 8, 'Números — adição e subtração, anos iniciais'),
-  S('add.carry', 'matematica', 'Adição e subtração', 'Adição com reagrupamento', 'Somar números de 2 e 3 algarismos "levando" para a ordem seguinte.', ['add.facts', 'num.place'], 7, 10, 'Números — algoritmos da adição'),
+  S('add.carry', 'matematica', 'Adição e subtração', 'Adição com reagrupamento', 'Somar números de 2 e 3 algarismos "levando" para a ordem seguinte.', ['add.facts', 'num.place', 'add.make10'], 7, 10, 'Números — algoritmos da adição'),
   S('sub.facts', 'matematica', 'Adição e subtração', 'Subtração: fatos básicos', 'Tirar/comparar quantidades pequenas; relação inversa com a adição.', ['add.facts', 'num.compare'], 5, 8, 'Números — adição e subtração, anos iniciais'),
   S('sub.borrow', 'matematica', 'Adição e subtração', 'Subtração com reagrupamento', 'Subtrair números de 2 e 3 algarismos reagrupando (emprestar).', ['sub.facts', 'add.carry'], 7, 10, 'Números — algoritmos da subtração'),
-  S('mul.facts', 'matematica', 'Multiplicação e divisão', 'Multiplicação: tabuada', 'Multiplicar como soma de parcelas iguais e memorizar fatos.', ['add.facts'], 7, 10, 'Números — multiplicação, significados e fatos básicos'),
+  S('mul.facts', 'matematica', 'Multiplicação e divisão', 'Multiplicação: tabuada', 'Multiplicar como soma de parcelas iguais e memorizar fatos.', ['add.facts', 'mul.groups'], 7, 10, 'Números — multiplicação, significados e fatos básicos'),
   S('mul.multi', 'matematica', 'Multiplicação e divisão', 'Multiplicação com vários algarismos', 'Multiplicar números de 2–3 algarismos por 1 ou 2 algarismos.', ['mul.facts', 'add.carry', 'num.big'], 8, 11, 'Números — algoritmo da multiplicação'),
-  S('div.facts', 'matematica', 'Multiplicação e divisão', 'Divisão exata', 'Dividir como repartição/medida e como inverso da multiplicação.', ['mul.facts', 'sub.facts'], 8, 10, 'Números — divisão, significados'),
+  S('div.facts', 'matematica', 'Multiplicação e divisão', 'Divisão exata', 'Dividir como repartição/medida e como inverso da multiplicação.', ['mul.facts', 'sub.facts', 'div.share'], 8, 10, 'Números — divisão, significados'),
   S('div.algorithm', 'matematica', 'Multiplicação e divisão', 'Divisão com resto', 'Efetuar divisões com resto e interpretar o resto.', ['div.facts', 'sub.borrow'], 9, 12, 'Números — algoritmo da divisão'),
   S('factors', 'matematica', 'Números e operações', 'Divisores e múltiplos', 'Distinguir divisores de múltiplos; achar divisores comuns.', ['div.facts', 'mul.facts', 'num.evenodd'], 9, 12, 'Números — múltiplos e divisores'),
-  S('frac.id', 'matematica', 'Frações', 'Identificar fração', 'Reconhecer numerador, denominador e fração como parte de um todo.', ['div.facts'], 7, 10, 'Números — frações, significado parte-todo'),
+  S('frac.id', 'matematica', 'Frações', 'Identificar fração', 'Reconhecer numerador, denominador e fração como parte de um todo.', ['div.facts', 'frac.half'], 7, 10, 'Números — frações, significado parte-todo'),
   S('frac.visual', 'matematica', 'Frações', 'Representar fração visualmente', 'Representar frações em barras, figuras e reta.', ['frac.id'], 7, 10, 'Números — frações, representações'),
   S('frac.compare', 'matematica', 'Frações', 'Comparar frações', 'Comparar e ordenar frações.', ['frac.visual'], 9, 12, 'Números — comparação de frações'),
   S('frac.equiv', 'matematica', 'Frações', 'Frações equivalentes', 'Reconhecer e gerar frações equivalentes.', ['frac.visual', 'mul.facts'], 9, 12, 'Números — frações equivalentes'),
@@ -37,7 +37,7 @@ export const MATH_SKILLS: Skill[] = [
   S('geo.shapes', 'matematica', 'Geometria', 'Formas geométricas planas', 'Reconhecer círculo, quadrado, triângulo e retângulo e contar seus lados.', ['geo.position'], 4, 8, 'Geometria — figuras planas'),
   S('pat.seq', 'matematica', 'Padrões', 'Padrões e sequências', 'Completar padrões de formas, cores e números.', ['num.count'], 5, 9, 'Álgebra — padrões e sequências'),
   // ---- medidas, decimais, negativos, geometria ----
-  S('meas.time', 'matematica', 'Medidas', 'Tempo: horas e minutos', 'Relacionar horas e minutos e calcular duração e horário final.', ['add.facts'], 7, 11, 'Grandezas e medidas — tempo'),
+  S('meas.time', 'matematica', 'Medidas', 'Tempo: horas e minutos', 'Relacionar horas e minutos e calcular duração e horário final.', ['add.facts', 'meas.clock', 'meas.calendar'], 7, 11, 'Grandezas e medidas — tempo'),
   S('meas.money', 'matematica', 'Medidas', 'Dinheiro e troco', 'Somar preços, multiplicar quantidades e calcular troco.', ['add.facts', 'sub.facts'], 6, 10, 'Grandezas e medidas — sistema monetário'),
   S('dec.compare', 'matematica', 'Números decimais', 'Comparar decimais', 'Comparar números com vírgula (décimos e centésimos).', ['frac.id', 'dec.read'], 9, 12, 'Números — números decimais'),
   S('dec.add', 'matematica', 'Números decimais', 'Adicionar decimais', 'Somar números decimais alinhando a vírgula.', ['dec.compare', 'add.carry'], 10, 13, 'Números — operações com decimais'),
@@ -51,14 +51,14 @@ export const PT_SKILLS: Skill[] = [
   S('pt.read.infer', 'portugues', 'Leitura', 'Inferir informação implícita', 'Concluir algo a partir de pistas do texto.', ['pt.read.literal'], 8, 12, 'Leitura — inferências'),
   S('pt.vocab.context', 'portugues', 'Léxico', 'Sentido da palavra no contexto', 'Deduzir o significado de palavras pelo contexto.', ['pt.read.literal'], 8, 12, 'Leitura — vocabulário e sentido das palavras'),
   S('pt.gram.agree', 'portugues', 'Gramática', 'Concordância nominal', 'Concordar artigo, substantivo e adjetivo em gênero e número.', [], 7, 11, 'Análise linguística — concordância'),
-  S('pt.write.sentence', 'portugues', 'Escrita', 'Construir frases', 'Organizar palavras em frases com sentido.', ['pt.read.sentence'], 6, 10, 'Produção de texto — frases'),
+  S('pt.write.sentence', 'portugues', 'Escrita', 'Construir frases', 'Organizar palavras em frases com sentido.', ['pt.read.sentence', 'pt.case'], 6, 10, 'Produção de texto — frases'),
   S('pt.spell.rules', 'portugues', 'Ortografia', 'Regularidades ortográficas', 'Aplicar regras como uso de "ss", "ç", "r/rr".', ['pt.syllable'], 7, 11, 'Análise linguística — ortografia'),
   S('pt.letter.sound', 'portugues', 'Alfabetização', 'Letras e sons iniciais', 'Relacionar o primeiro som da palavra à letra.', [], 5, 8, 'Língua Portuguesa — alfabetização, consciência fonológica'),
   S('pt.syllable', 'portugues', 'Alfabetização', 'Sílabas', 'Separar palavras em sílabas e contá-las.', ['pt.letter.sound'], 6, 9, 'Língua Portuguesa — consciência silábica'),
   S('pt.rhyme', 'portugues', 'Alfabetização', 'Rimas', 'Reconhecer palavras que rimam.', ['pt.letter.sound'], 5, 9, 'Língua Portuguesa — consciência fonológica, rimas'),
   S('pt.verb.tense', 'portugues', 'Gramática', 'Passado, presente e futuro', 'Identificar o tempo do verbo na frase.', ['pt.write.sentence'], 8, 12, 'Análise linguística — tempos verbais'),
-  S('pt.punct', 'portugues', 'Gramática', 'Pontuação', 'Escolher o sinal final e usar vírgula em listas.', ['pt.write.sentence'], 7, 12, 'Análise linguística — pontuação'),
-  S('pt.synonym', 'portugues', 'Léxico', 'Sinônimos e antônimos', 'Reconhecer palavras de significado parecido ou oposto.', ['pt.vocab.context'], 8, 12, 'Análise linguística — relações de sentido entre palavras'),
+  S('pt.punct', 'portugues', 'Gramática', 'Pontuação', 'Escolher o sinal final e usar vírgula em listas.', ['pt.write.sentence', 'pt.sentence.type'], 7, 12, 'Análise linguística — pontuação'),
+  S('pt.synonym', 'portugues', 'Léxico', 'Sinônimos e antônimos', 'Reconhecer palavras de significado parecido ou oposto.', ['pt.vocab.context', 'pt.dictionary'], 8, 12, 'Análise linguística — relações de sentido entre palavras'),
 ];
 // ---- Currículo de Português 1º–9º ano (ver ptcur/): habilidades da trilha anual ----
 for (const d of PT_DEFS) PT_SKILLS.push({ id: d.id, subject: 'portugues', unit: d.unit, name: d.name, description: d.description, prerequisites: d.prereqs, ageMin: d.year + 4, ageMax: d.year + 8, bnccCode: null, bnccLookup: `Língua Portuguesa — ${d.unit} (${d.year}º ano)`, year: d.year, term: d.term });

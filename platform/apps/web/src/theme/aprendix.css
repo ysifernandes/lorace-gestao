@@ -280,3 +280,6 @@
 .ax-trail .ax-tnode b{flex:1 1 180px;color:var(--ax-ink,#271a5c)}.ax-trail .ax-tnode small{color:var(--ax-muted,#6a6498)}
 .ax-trail .ax-badge{background:color-mix(in srgb,#8b6be0 28%,var(--ax-card,#fff));color:var(--ax-ink,#271a5c)}.ax-trail .ax-badge.ok{background:#d9f5e3;color:#0b5a2b}.ax-trail .ax-badge.warn{background:#fff0c2;color:#6b4a00}
 .ax-item .ax-badge:not(.ok):not(.warn):not(.bad){background:color-mix(in srgb,#8b6be0 28%,var(--ax-card,#fff));color:var(--ax-ink,#271a5c)}
+.ax-lesson .ax-lblock.why{border-left:6px solid #3b82f6;background:color-mix(in srgb,#3b82f6 12%,var(--ax-card,#fff))}.ax-lesson .ax-lblock.step{border-left:6px solid #8b6be0}.ax-lesson .ax-lblock.worked{border-left:6px solid #22a45d;background:color-mix(in srgb,#22a45d 10%,var(--ax-card,#fff))}.ax-lesson .ax-lblock.mistake{border-left:6px solid #e8475f;background:color-mix(in srgb,#e8475f 10%,var(--ax-card,#fff))}
+.ax-lsteps{margin:4px 0 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:6px;color:var(--ax-ink,#271a5c)}.ax-lsteps li{font-size:1.05rem;line-height:1.45}.ax-lesson .ax-m-wrong b{color:#e8475f}.ax-lesson .ax-m-right b{color:#22a45d}
+.ax-lesson .ax-m-right{display:block}@media(max-width:1023px){.ax-lesson>.row:first-child{padding-right:58px}}

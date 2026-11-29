@@ -1,7 +1,7 @@
 // Currículo de Língua Portuguesa (1º ao 9º ano) — conteúdo AUTORAL em rascunho, sem revisão profissional e SEM códigos BNCC.
 // Cada habilidade tem: perguntas (da mais fácil à mais difícil), mini-aula, equívocos com explicação. Os geradores sorteiam
 // perguntas e alternativas por semente, então a prática gera variantes novas (ver `variantOf`).
-import type { Item, Lesson, LessonBlock } from '../types';
+import type { Figure, Item, Lesson, LessonBlock } from '../types';
 import { ri, shuffle } from '../rng';
 
 /** [enunciado, resposta certa, alternativas erradas (texto ou [texto, equívoco]), por que, dica?, texto de apoio?] */
@@ -14,9 +14,9 @@ export interface PtDef {
   mis: [string, string, string, string, string];
   extraMis?: [string, string, string, string, string][];
   q: Q[];
-  lesson: { title: string; blocks: [LessonBlock['t'], string, string[]][] };
+  lesson: { title: string; say?: string; blocks: [LessonBlock['t'], string, string[], Figure?][] };
 }
-export const lessonOf = (d: PtDef): Lesson => ({ skillId: d.id, title: d.lesson.title, blocks: d.lesson.blocks.map(([t, title, body]) => ({ t, ...(title ? { title } : {}), body })) });
+export const lessonOf = (d: PtDef): Lesson => ({ skillId: d.id, title: d.lesson.title, ...(d.lesson.say ? { say: d.lesson.say } : {}), blocks: d.lesson.blocks.map(([t, title, body, figure]) => ({ t, ...(title ? { title } : {}), body, ...(figure ? { figure } : {}) })) });
 
 type D = { text: string; tag?: string };
 type McFn = (skillId: string, n: number, statement: string, correct: string, distractors: D[], hints: string[], justification: string, rng: () => number, extra?: { kind?: 'multiple_choice' | 'word_problem' | 'reasoning'; context?: string }) => Item;

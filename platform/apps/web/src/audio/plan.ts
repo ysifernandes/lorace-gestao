@@ -13,7 +13,7 @@ export const letterKey = (t: string) => (/^[A-Za-z]$/.test(t.trim()) ? `letra:${
 export function sayFor(key: string): string {
   if (/^\d+$/.test(key)) return numToPt(Number(key)); if (key.startsWith('letra:')) return LETTER_NAMES[key.slice(6)] ?? key.slice(6); if (key === 'lacuna') return 'o que falta'; return key;
 }
-export function plan(text: string, keys: ReadonlySet<string>, maxLen = 8): string[] | null {
+export function plan(text: string, keys: ReadonlySet<string>, maxLen = 40): string[] | null {
   const w = norm(text).split(' ').filter(Boolean); if (!w.length) return null; const out: string[] = [];
   for (let i = 0; i < w.length;) { let hit = 0; for (let l = Math.min(maxLen, w.length - i); l >= 1; l--) { if (keys.has(w.slice(i, i + l).join(' '))) { hit = l; break; } } if (!hit) return null; out.push(w.slice(i, i + hit).join(' ')); i += hit; }
   return out;

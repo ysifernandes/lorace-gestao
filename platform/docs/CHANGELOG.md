@@ -98,3 +98,10 @@ Feedback: jogos "infantis" demais para 11+; é preciso identificar a idade e ada
 - Correções: `pt.write.sentence` dependia de habilidade de ano posterior; testes dirigem qualquer tipo de item (`solve`).
 - Testes: 152 unitários; banco: 118 habilidades, 713 itens, 155 equívocos. Demonstrações e2e passam a usar equívocos dentro da janela do ano de cada aluno.
 - **Fora do escopo desta etapa**: Ciências, História, Geografia, Inglês (a estrutura de trilha/aula/gerador já suporta novas matérias).
+
+## 0.10.0 — Bloco 1º–3º ano: aulas v2 e mais habilidades
+- **Formato de aula v2** (blocos novos: *para que serve*, *passo a passo*, *exemplo resolvido*, *erro comum*, figuras): todas as 55 habilidades do 1º ao 3º ano (Matemática e Português) foram reescritas. Teste exige que cada aula do bloco tenha os blocos why/worked/mistake e ≥5 blocos.
+- **11 habilidades novas** no bloco: Matemática (fazer 10, dias/semanas/meses, ler as horas, grupos iguais, repartir, metade/terça/quarta, simetria) e Português (maiúsculas, tipos de frase, título e assunto, dicionário, fábulas); ligadas ao grafo (ex.: grupos iguais → tabuada; metade → frações).
+- **Narração gravada** (ElevenLabs) nas aulas do 1º ano: 19 frases inteiras (≈1.500 caracteres); as demais aulas usam a voz do aparelho como reserva. Pacote de voz: 156 clipes, ≈1,3 MB.
+- Banco: 130 habilidades, 785 itens, 167 equívocos. Testes: 153 unitários; e2e de áudio cobre a aula do 1º ano (blocos, figura, narração e celular 360/390 px). Orçamento de JS do e2e visual subiu para 1 000 KB (o currículo faz parte do pacote).
+- **Próximos blocos**: 4º–7º e 8º–9º (mesma estrutura, aulas mais densas). Revisão pedagógica e BNCC seguem pendentes.

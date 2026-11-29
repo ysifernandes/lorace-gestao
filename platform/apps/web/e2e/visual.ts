@@ -92,7 +92,7 @@ const perf = await page.evaluate(() => { const n = performance.getEntriesByType(
 const dist = new globalThis.URL('../dist/assets/', import.meta.url).pathname; const js = readdirSync(dist).filter((f) => f.endsWith('.js') && !f.startsWith('pack-')).reduce((a, f) => a + statSync(dist + f).size, 0), css = readdirSync(dist).filter((f) => f.endsWith('.css')).reduce((a, f) => a + statSync(dist + f).size, 0);
 console.log(`   DCL ${perf.dcl}ms · load ${perf.load}ms · ${perf.nodes} nós DOM · heap ${perf.heapMB}MB · JS ${(js / 1024).toFixed(0)}KB · CSS ${(css / 1024).toFixed(0)}KB`);
 // o pacote de voz (pack-*.js, ≈0,7 MB) é carregado sob demanda e não entra neste orçamento
-ok(perf.dcl < 2500 && perf.load < 4000, 'carregamento < 2,5 s (DCL) em ambiente local'); ok(perf.nodes < 2500, `DOM enxuto (${perf.nodes} nós)`); ok(js < 700 * 1024, `JS < 700KB (${(js / 1024).toFixed(0)}KB)`);
+ok(perf.dcl < 2500 && perf.load < 4000, 'carregamento < 2,5 s (DCL) em ambiente local'); ok(perf.nodes < 2500, `DOM enxuto (${perf.nodes} nós)`); ok(js < 1000 * 1024, `JS < 1000KB sem o pacote de voz; o currículo (perguntas e aulas) vai no pacote (${(js / 1024).toFixed(0)}KB)`);
 writeFileSync(`${OUT}/desempenho.json`, JSON.stringify({ ...perf, jsKB: Math.round(js / 1024), cssKB: Math.round(css / 1024) }, null, 2));
 ok(errors.length === 0, `sem erros de console/JS (${errors.length}${errors[0] ? ': ' + errors[0].slice(0, 80) : ''})`);
 await browser.close(); console.log(fails ? `\nFALHAS: ${fails}` : '\nVISUAL OK'); process.exit(fails ? 1 : 0);

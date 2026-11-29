@@ -1,5 +1,5 @@
 // Frases-modelo (falas fixas) e universo de textos dos jogos/atividades 5–7: define o que é pré-gravado.
-import { buildItemBank, makeItem } from '@edu/content-math';
+import { buildItemBank, makeItem, LESSONS } from '@edu/content-math';
 import { AUDIO_PLANS, AUDIO_POOL, audioRoundsAt } from '../games/logic';
 import { letterKey, norm } from './plan';
 
@@ -20,11 +20,13 @@ export function universe(): Spoken[] {
   for (const g of Object.keys(AUDIO_PLANS)) for (let s = 1; s <= AUDIO_POOL; s++) for (let lift = 0; lift <= 2; lift++) for (const r of audioRoundsAt(g, s, lift)) add(r.item);
   for (const it of buildItemBank()) if (BANK_SKILLS.includes(it.skillId)) add(it);
   for (const p of PHRASES) out.push({ text: p, option: false });
+  for (const l of Object.values(LESSONS)) if (l.say) out.push({ text: l.say, option: false });
   return out;
 }
 /** Biblioteca final: frases-modelo + todas as palavras/números/letras que sobram. */
 export function libraryKeys(): Map<string, string> {
   const keys = new Map<string, string>(); for (const p of PHRASES) keys.set(norm(p), p);
+  for (const l of Object.values(LESSONS)) if (l.say) keys.set(norm(l.say), l.say); // narração da aula: frase inteira (prosódia natural)
   const tpl = [...keys.keys()].sort((a, b) => b.split(' ').length - a.split(' ').length);
   for (const { text, option } of universe()) {
     const l = option ? letterKey(text) : null; if (l) { keys.set(l, l); continue; }

@@ -61,5 +61,8 @@ export interface Misconception {
 export interface ExplanationVariant { method: 'passo_a_passo' | 'visual' | 'historia' | 'contraexemplo'; title: string; body: string[]; }
 
 /** Mini-aula de uma habilidade: blocos curtos (explicação, regra, exemplo, dica) mostrados antes da prática. */
-export interface LessonBlock { t: 'text' | 'rule' | 'example' | 'tip'; title?: string; body: string[] }
-export interface Lesson { skillId: string; title: string; blocks: LessonBlock[] }
+export interface LessonBlock {
+  /** text: explicação · why: para que serve · rule: regra · step: passo a passo (lista numerada) · worked: exemplo resolvido (title = problema, body = resolução) · mistake: erro comum (title = erro, body = por quê + jeito certo) · example · tip */
+  t: 'text' | 'why' | 'rule' | 'step' | 'worked' | 'mistake' | 'example' | 'tip'; title?: string; body: string[]; figure?: Figure;
+}
+export interface Lesson { skillId: string; title: string; blocks: LessonBlock[]; /** narração curta (gravada) lida no botão "Ouvir a aula" */ say?: string }
