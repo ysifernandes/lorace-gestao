@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ContentCatalog } from '@edu/learning';
-import { buildItemBank } from '@edu/content-math';
+import { buildItemBank, itemKey, variantOf, ALL_SKILLS, hasGenerator } from '@edu/content-math';
 import * as S from '../src/store/db';
 import { solve } from './solve';
 import { buildDashboard } from '../src/store/dashboard';
@@ -32,14 +32,14 @@ describe('aula → prática → avanço', () => {
     const { luna } = await world(); const its = S.lessonItems(luna.id, 'pt.noun'); expect(its).toHaveLength(2); for (const i of its) { expect(i.skillId).toBe('pt.noun'); expect(S.itemById(i.id).id).toBe(i.id); }
     const r = S.answerGame(luna.id, its[0]!, 'options' in its[0]! ? { choice: its[0]!.correct } : ({} as never), 0, 'practice'); expect(r.grade.correct).toBe(true); expect(S.getDB().students.find((x) => x.id === luna.id)!.learner.responses.at(-1)!.phase).toBe('practice');
   });
-  it('prática focada: 8 variantes novas só da habilidade escolhida, em níveis que sobem', async () => {
-    const { luna } = await world(); S.startSession(luna.id, 'practice', 'portugues', 'pt.adjective'); const ses = S.getDB().students.find((x) => x.id === luna.id)!.session!; expect(ses.skill).toBe('pt.adjective'); expect(ses.itemIds).toHaveLength(8);
-    const its = ses.itemIds.map((id) => S.itemById(id)); expect(its.every((i) => i.skillId === 'pt.adjective')).toBe(true); expect(new Set(ses.itemIds).size).toBe(8); expect(its.at(-1)!.difficulty).toBeGreaterThanOrEqual(its[0]!.difficulty);
+  it('prática focada: variantes novas só da habilidade escolhida, sem repetir conteúdo', async () => {
+    const { luna } = await world(); S.startSession(luna.id, 'practice', 'portugues', 'pt.adjective'); const ses = S.getDB().students.find((x) => x.id === luna.id)!.session!; expect(ses.skill).toBe('pt.adjective'); expect(ses.itemIds.length).toBeGreaterThanOrEqual(6); expect(ses.itemIds.length).toBeLessThanOrEqual(8);
+    const its = ses.itemIds.map((id) => S.itemById(id)); expect(its.every((i) => i.skillId === 'pt.adjective')).toBe(true); expect(new Set(ses.itemIds).size).toBe(ses.itemIds.length);
   });
   it('a prática não repete atividades já feitas quando a habilidade tem gerador', async () => {
     const { luna } = await world(); const seen = new Set<string>(); let repeats = 0;
     for (let r = 0; r < 4; r++) { S.startSession(luna.id, 'practice', 'portugues', 'pt.plural'); const ids = S.getDB().students.find((x) => x.id === luna.id)!.session!.itemIds; for (const id of ids) { if (seen.has(id)) repeats++; seen.add(id); } drive(luna.id); S.finishSession(luna.id); }
-    expect(repeats).toBe(0); expect(seen.size).toBe(32);
+    expect(repeats).toBe(0); expect(seen.size).toBeGreaterThanOrEqual(20);
   });
   it('responsável define o ano; a trilha muda; automático volta a seguir a idade', async () => {
     const { luna } = await world(); S.setYear(luna.id, 6); expect(S.getDB().students.find((x) => x.id === luna.id)!.year).toBe(6); S.setYear(luna.id, 0); expect(S.getDB().students.find((x) => x.id === luna.id)!.year).toBeUndefined(); S.setYear(luna.id, 20); expect(S.getDB().students.find((x) => x.id === luna.id)!.year).toBe(9);
@@ -50,5 +50,26 @@ describe('migração do catálogo guardado', () => {
   it('ensure acrescenta só o que falta, sem sobrescrever edições nem criar auditoria', () => {
     const bank = buildItemBank(); const c = new ContentCatalog(bank.slice(0, 50), Date.now, { allowDraft: true }); const edited = structuredClone(c.get(bank[0]!.id)); edited.statement = 'EDITADO'; (c as never as { items: Map<string, unknown> }).items.set(edited.id, edited);
     const n = c.ensure(bank); expect(n).toBe(bank.length - 50); expect(c.all()).toHaveLength(bank.length); expect(c.get(edited.id).statement).toBe('EDITADO'); expect(c.audit).toHaveLength(0); expect(c.ensure(bank)).toBe(0);
+  });
+});
+
+describe('sem atividade repetida', () => {
+  it('prática focada: nenhuma pergunta aparece duas vezes na sessão, em nenhuma habilidade com gerador', async () => {
+    const { luna } = await world(); const bad: string[] = [];
+    for (const k of ALL_SKILLS.filter((x) => hasGenerator(x.id))) { S.startSession(luna.id, 'practice', k.subject as never, k.id); const ids = S.getDB().students.find((x) => x.id === luna.id)!.session!.itemIds; const keys = ids.map((id) => itemKey(S.itemById(id))); if (new Set(keys).size !== keys.length) bad.push(`${k.id}: ${keys.length - new Set(keys).size} repetida(s)`); S.abandonSession(luna.id); }
+    expect(bad).toEqual([]);
+  });
+  it('depois de responder, a sessão seguinte prioriza conteúdo que ainda não apareceu (enquanto houver)', async () => {
+    const { luna } = await world(); const first = new Set<string>(); S.startSession(luna.id, 'practice', 'portugues', 'pt.plural'); for (const id of S.getDB().students.find((x) => x.id === luna.id)!.session!.itemIds) first.add(itemKey(S.itemById(id))); drive(luna.id); S.finishSession(luna.id);
+    const pool = new Set<string>(); for (let i = 0; i < 300; i++) pool.add(itemKey(variantOf('pt.plural', i % 6, 100 + i * 5))); const remaining = [...pool].filter((k) => !first.has(k)).length;
+    S.startSession(luna.id, 'practice', 'portugues', 'pt.plural'); const second = S.getDB().students.find((x) => x.id === luna.id)!.session!.itemIds.map((id) => itemKey(S.itemById(id))); const fresh = second.filter((k) => !first.has(k)).length;
+    expect(fresh).toBeGreaterThanOrEqual(Math.min(remaining, second.length) - 1); // (pode faltar 1 por limite de tentativas de nível)
+  });
+  it('habilidade com poucos conteúdos (pool pequeno) faz sessão curta em vez de repetir', async () => {
+    const { luna } = await world(); S.startSession(luna.id, 'practice', 'matematica', 'factors'); const ids = S.getDB().students.find((x) => x.id === luna.id)!.session!.itemIds;
+    expect(new Set(ids.map((id) => itemKey(S.itemById(id)))).size).toBe(ids.length); expect(ids.length).toBeGreaterThanOrEqual(1); expect(ids.length).toBeLessThanOrEqual(8);
+  });
+  it('variantOf nunca falha por alternativas repetidas (tenta a próxima semente) e é determinístico', async () => {
+    const { variantOf, resolveItem } = await import('@edu/content-math'); for (let i = 0; i < 400; i++) { const v = variantOf('meas.money', i % 6, 1000 + i * 3); expect(JSON.stringify(resolveItem(v.id))).toBe(JSON.stringify(v)); }
   });
 });

@@ -5,7 +5,7 @@ import { yearFromAge } from './trail';
 import { useSyncExternalStore } from 'react';
 import type { CommandStatus, Role } from '@edu/types';
 import { ageBandFor, type AgeBand } from '@edu/types';
-import { ALL_SKILLS, MATH_SKILLS, PT_SKILLS, buildItemBank, hasGenerator, variantOf, levelOfDifficulty, type Item, type Skill } from '@edu/content-math';
+import { ALL_SKILLS, MATH_SKILLS, PT_SKILLS, buildItemBank, hasGenerator, variantOf, levelOfDifficulty, itemKey, type Item, type Skill } from '@edu/content-math';
 import { ContentCatalog, newLearner, recordResponse, nextDiagnosticItem, planPractice, reassessmentItems, takeSnapshot, buildReport, explanationFor, pendingExplanations, estimate, type LearnerState, type Response, type Scope, type SkillReport } from '@edu/learning';
 import { Ledger, type Tx } from '@edu/gamification';
 import { evaluate, localTime, transition, isTerminal, successStatusFor, type Rules } from '@edu/parental-control';
@@ -144,31 +144,43 @@ export function setConsent(studentId: string, actorId: string, grant: boolean) {
   update((d) => { if (grant) { if (!hasConsent(d, studentId)) d.consents.push({ id: uid(), studentId, purpose: 'share_progress_with_school', grantedBy: actorId, at: Date.now() }); } else d.consents.filter((c) => c.studentId === studentId && !c.revokedAt).forEach((c) => (c.revokedAt = Date.now())); log(d, actorId, grant ? 'consent_grant' : 'consent_revoke', studentId); });
 }
 const studentOf = (id: string) => db.students.find((s) => s.id === id)!;
-const nextSeed = (s: Student, now: number) => ((now % 1_000_000) + (s.vseq = (s.vseq ?? 0) + 1) * 101) % 9_000_000;
-/** Prática focada numa habilidade: 8 variantes novas em níveis ao redor do que a criança já mostrou saber (sobem aos poucos). */
 /** Habilidades sem gerador (ex.: ordenar frases) usam os itens do banco, os ainda não vistos primeiro. */
 function bankItems(s: Student, skillId: string, n: number): Item[] { const seen = new Set(s.learner.responses.map((r) => r.itemId)); return catalog().servable().filter((i) => i.skillId === skillId).sort((a, b) => Number(seen.has(a.id)) - Number(seen.has(b.id)) || a.difficulty - b.difficulty).slice(0, n); }
+const nextSeed = (s: Student, now: number) => ((now % 1_000_000) + (s.vseq = (s.vseq ?? 0) + 1) * 101) % 9_000_000;
+/** Conteúdos que o aluno já respondeu (por chave de conteúdo, não só por id). */
+function seenKeys(s: Student): Set<string> { const c = catalog(); const out = new Set<string>(); for (const r of s.learner.responses) { try { out.add(itemKey(c.get(r.itemId))); } catch { /* item removido do catálogo */ } } return out; }
+/** Variante cujo CONTEÚDO ainda não apareceu na sessão (`used`) nem foi respondido antes (`seen`). Tenta o nível pedido e os vizinhos; se o banco de conteúdos daquela habilidade já se esgotou, aceita o que já foi visto (nunca repete dentro da mesma sessão). Devolve null se nem isso for possível. */
+function pickFresh(s: Student, skillId: string, level: number, used: Set<string>, seen: Set<string>, now: number): Item | null {
+  const order = [0, 1, 2, 3, 4, 5].sort((x, y) => Math.abs(x - level) - Math.abs(y - level) || x - y); // nível pedido primeiro, depois os vizinhos, até os mais distantes se só neles houver conteúdo novo
+  for (const allowSeen of [false, true]) for (const l of order) for (let t = 0; t < 12; t++) { const v = variantOf(skillId, l, nextSeed(s, now)); const k = itemKey(v); if (!used.has(k) && (allowSeen || !seen.has(k))) return v; }
+  return null;
+}
+function registerItems(items: Item[]) { if (!items.length) return; const c = ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: true }); c.ensure(items); db.catalog = c.toJSON(); }
+/** Prática focada numa habilidade: até 8 variantes NOVAS (sem repetir conteúdo), em níveis ao redor do que a criança já mostrou saber (sobem aos poucos). */
 function focusItems(s: Student, skillId: string, now: number): string[] {
   if (!hasGenerator(skillId)) { const b = bankItems(s, skillId, 8); return b.length ? b.map((i) => i.id) : []; }
   const est = buildReport(s.learner, scope(), [skillId], now)[0]; const base = Math.min(4, Math.max(0, Math.round((est?.probability ?? 0.3) * 5) - (est && est.evidenceCount ? 0 : 1)));
   const lv = [base, base, Math.min(5, base + 1), base, Math.min(5, base + 1), Math.min(5, base + 1), Math.min(5, base + 2), Math.min(5, base + 1)];
-  const items = lv.map((l) => variantOf(skillId, l, nextSeed(s, now)));
-  const c = ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: true }); c.ensure(items); db.catalog = c.toJSON(); return items.map((i) => i.id);
+  const used = new Set<string>(); const seen = seenKeys(s); const items: Item[] = [];
+  for (const l of lv) { const v = pickFresh(s, skillId, l, used, seen, now); if (!v) break; used.add(itemKey(v)); items.push(v); }
+  registerItems(items); return items.map((i) => i.id);
 }
 /** Duas atividades "tente você" da mini-aula (variantes novas), registradas como evidência de prática. */
 export function lessonItems(studentId: string, skillId: string): Item[] {
   const s = studentOf(studentId); const now = Date.now(); let items: Item[] = [];
   if (!hasGenerator(skillId)) return bankItems(s, skillId, 2);
-  update(() => { items = [1, 2].map((l) => variantOf(skillId, l, nextSeed(s, now))); const c = ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: true }); c.ensure(items); db.catalog = c.toJSON(); }); return items;
+  update(() => { const used = new Set<string>(); const seen = seenKeys(s); for (const l of [1, 2]) { const v = pickFresh(s, skillId, l, used, seen, now); if (v) { used.add(itemKey(v)); items.push(v); } } registerItems(items); }); return items;
 }
 export const markLessonSeen = (studentId: string, skillId: string) => update(() => { const s = studentOf(studentId); s.lessonsSeen = [...new Set([...(s.lessonsSeen ?? []), skillId])]; });
 export const setYear = (studentId: string, year: number) => update((d) => { const s = d.students.find((x) => x.id === studentId)!; if (year <= 0) delete s.year; else s.year = Math.min(9, Math.max(1, Math.round(year))); log(d, studentId, 'year', String(s.year ?? 'auto')); });
-/** Atividades que a criança já viu viram VARIANTES novas (mesmo gerador, outra semente): a prática não se esgota nem repete a mesma conta. */
+/** Atividades já vistas OU repetidas dentro da sessão (mesmo conteúdo, outro id) viram VARIANTES novas: a prática não se esgota nem repete a mesma pergunta. */
 function freshen(s: Student, items: Item[], now: number): string[] {
-  const seen = new Set(s.learner.responses.map((r) => r.itemId)); const add: Item[] = [];
-  const ids = items.map((it, k) => { if (!seen.has(it.id) || !hasGenerator(it.skillId)) return it.id; const v = variantOf(it.skillId, levelOfDifficulty(it.difficulty), nextSeed(s, now)); add.push(v); return v.id; });
-  if (add.length) { const c = ContentCatalog.fromJSON(db.catalog, Date.now, { allowDraft: true }); c.ensure(add); db.catalog = c.toJSON(); }
-  return ids;
+  const seenIds = new Set(s.learner.responses.map((r) => r.itemId)); const seen = seenKeys(s); const used = new Set<string>(); const add: Item[] = []; const out: string[] = [];
+  items.forEach((it, k) => { let cur = it; const key = itemKey(it);
+    if (hasGenerator(it.skillId) && (seenIds.has(it.id) || seen.has(key) || used.has(key))) { const v = pickFresh(s, it.skillId, levelOfDifficulty(it.difficulty), used, seen, now); if (v) { cur = v; add.push(v); } }
+    if (used.has(itemKey(cur)) && !hasGenerator(cur.skillId)) return; // sem gerador não há como variar: não repete dentro da sessão
+    used.add(itemKey(cur)); out.push(cur.id); void k; });
+  registerItems(add); return out;
 }
 export function startSession(studentId: string, kind: Session['kind'], subject: SubjectId = 'matematica', focusSkill?: string) {
   const s = studentOf(studentId); const sc = scope(); const now = Date.now();

@@ -1,7 +1,7 @@
 // Lógica PURA dos minigames: gera rodadas determinísticas (por semente) e o item pedagógico de cada rodada.
 // Cada rodada vira um Item sintético corrigido pelo MESMO motor (gradeItem/recordResponse) → evidências, equívocos e diagnóstico.
 // Conteúdo autoral em rascunho (revisão profissional pendente), como o restante do banco.
-import { makeItem, mulberry32, ri, shuffle, type Item } from '@edu/content-math';
+import { itemKey, makeItem, mulberry32, ri, shuffle, type Item } from '@edu/content-math';
 
 export type GameId = 'contagem' | 'sons' | 'formas' | 'pizzaria' | 'mercado' | 'laboratorio' | 'frases' | 'detetive' | 'financas' | 'escape' | 'placar';
 export interface Round<V> { item: Item; view: V }
@@ -171,9 +171,12 @@ export const AUDIO_PLANS: Record<string, [string, number][]> = {
   sons: [['pt.letter.sound', 0], ['pt.syllable', 0], ['pt.rhyme', 0], ['pt.letter.sound', 1], ['pt.syllable', 1]],
   formas: [['geo.shapes', 0], ['pat.seq', 0], ['geo.shapes', 1], ['pat.seq', 1], ['geo.shapes', 3]],
 };
-export const audioRoundsAt = (game: string, poolSeed: number, lift: number, id = poolSeed): Round<AudioView>[] =>
-  AUDIO_PLANS[game]!.map(([skill, lv], k) => { const lvl = Math.min(5, lv + (lv < 5 ? lift : 0)); const it = makeItem(skill, lvl, poolSeed * 131 + k * 17 + skill.length);
-    return { view: { kind: 'audio' as const }, item: { ...it, id: `game.${game}.${id}.${k + 1}` } as Item }; });
+export const audioRoundsAt = (game: string, poolSeed: number, lift: number, id = poolSeed): Round<AudioView>[] => {
+  const used = new Set<string>(); // nenhuma pergunta repetida na mesma partida (ex.: a mesma palavra de sílabas duas vezes)
+  return AUDIO_PLANS[game]!.map(([skill, lv], k) => { const lvl = Math.min(5, lv + (lv < 5 ? lift : 0)); let it = makeItem(skill, lvl, poolSeed * 131 + k * 17 + skill.length);
+    for (let t = 1; used.has(itemKey(it)) && t <= 40; t++) it = makeItem(skill, lvl, poolSeed * 131 + k * 17 + skill.length + t * 7919);
+    used.add(itemKey(it)); return { view: { kind: 'audio' as const }, item: { ...it, id: `game.${game}.${id}.${k + 1}` } as Item }; });
+};
 const audioRounds = (game: string, seed: number): Round<AudioView>[] => audioRoundsAt(game, ((seed - 1) % AUDIO_POOL) + 1, Math.min(2, Math.floor((seed - 1) / 2)), seed);
 export const contagemRounds = (seed = 1) => audioRounds('contagem', seed);
 export const sonsRounds = (seed = 1) => audioRounds('sons', seed);

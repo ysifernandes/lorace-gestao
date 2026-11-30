@@ -90,3 +90,14 @@ describe('jogos áudio-primeiro (5–7)', () => {
   });
 });
 function makeCount() { return roundsFor('contagem', 1)[0]!.item as Extract<Item, { options: unknown }>; }
+describe('sem pergunta repetida nos jogos', () => {
+  it('jogos áudio-primeiro: nenhuma partida repete a mesma pergunta (todas as variações do conjunto)', async () => {
+    const { itemKey } = await import('@edu/content-math'); const { audioRoundsAt, AUDIO_PLANS, AUDIO_POOL } = await import('../src/games/logic'); const bad: string[] = [];
+    for (const g of Object.keys(AUDIO_PLANS)) for (let s = 1; s <= AUDIO_POOL; s++) for (let lift = 0; lift <= 2; lift++) { const keys = audioRoundsAt(g, s, lift).map((r) => itemKey(r.item)); if (new Set(keys).size !== keys.length) bad.push(`${g} seed ${s} lift ${lift}`); }
+    expect(bad).toEqual([]);
+  });
+  it('demais jogos: nenhuma partida (sementes 1–40) repete o mesmo enunciado', () => {
+    const bad: string[] = []; for (const g of ['pizzaria', 'mercado', 'laboratorio', 'frases', 'detetive', 'financas', 'escape', 'placar'] as const) for (let seed = 1; seed <= 40; seed++) { const st = roundsFor(g, seed).map((r) => { const i = r.item as never as Record<string, unknown>; return JSON.stringify([i.statement, i.options ?? null, i.correctOrder ?? null, i.accepted ?? null, i.targetNum ?? null, JSON.stringify(r.view)]); }); if (new Set(st).size !== st.length) bad.push(`${g}#${seed}`); }
+    expect(bad).toEqual([]);
+  });
+});

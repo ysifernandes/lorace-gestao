@@ -121,7 +121,12 @@ const emc: McFn = (skillId, n, statement, correct, distractors, hints, justifica
 Object.assign(GENS, makeEarlyGens(emc));
 for (const d of PT_GEN_DEFS) GENS[d.id] = tableGen(d, emc as never);
 /** Variante nova de um item: mesmo gerador, semente própria, id `skill.nível~semente` (resolvível por `resolveItem`). */
-export function variantOf(skillId: string, level: number, seed: number): Item { const it = makeItem(skillId, level, seed); return { ...it, id: `${skillId}.${level}~${seed}` }; }
+export function variantOf(skillId: string, level: number, seed: number): Item {
+  // algumas sementes geram alternativas repetidas (ex.: valores que coincidem): tenta a próxima semente determinística, e o id continua sendo o da semente pedida
+  let last: unknown; for (let i = 0; i < 60; i++) { try { return { ...makeItem(skillId, level, seed + i * 7919), id: `${skillId}.${level}~${seed}` }; } catch (e) { last = e; } } throw last;
+}
+/** Chave de CONTEÚDO de um item (enunciado, texto de apoio, figura e resposta certa): dois itens com a mesma chave parecem “a mesma atividade” para o aluno, mesmo com ids diferentes. */
+export function itemKey(it: Item): string { return JSON.stringify([it.skillId, it.statement, it.context ?? '', it.figure ?? null, 'options' in it ? it.options.find((o) => o.id === it.correct)?.text : 'accepted' in it ? it.accepted : 'x']); }
 export const hasGenerator = (skillId: string) => skillId in GENS;
 export function resolveItem(id: string): Item | null { const m = id.match(/^(.+)\.(\d)~(\d+)$/); return m && GENS[m[1]!] ? variantOf(m[1]!, Number(m[2]), Number(m[3])) : null; }
 /** Nível 0–5 mais próximo de uma dificuldade. */
