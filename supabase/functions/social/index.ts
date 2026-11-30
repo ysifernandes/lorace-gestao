@@ -63,6 +63,7 @@ const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: 
 // só o site do Bloom pode chamar esta função pelo navegador (a origem é conferida em cada resposta, mais abaixo)
 const ALLOWED_ORIGINS = new Set([
   ...(APP_URL ? [new URL(APP_URL).origin] : []),
+  'https://usebloomplanner.com',
   'https://bloom-planner-nine.vercel.app',
   'https://bloom-planner-yasmin17.vercel.app',
 ]);

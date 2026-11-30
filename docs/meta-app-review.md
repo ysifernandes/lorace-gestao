@@ -12,10 +12,10 @@ Este arquivo tem tudo o que será colado ou gravado no painel da Meta (developer
 
 Bloom does **not** publish content, send messages, comment, follow, run ads or share data with other users. Each user only sees her own data.
 
-- Website / app: https://bloom-planner-yasmin17.vercel.app
-- Privacy policy: https://bloom-planner-yasmin17.vercel.app/privacidade.html (contact: usebloomplanner@gmail.com)
-- Terms of service: https://bloom-planner-yasmin17.vercel.app/termos.html
-- Data deletion instructions: https://bloom-planner-yasmin17.vercel.app/exclusao-de-dados.html
+- Website / app: https://usebloomplanner.com
+- Privacy policy: https://usebloomplanner.com/privacidade.html (contact: usebloomplanner@gmail.com)
+- Terms of service: https://usebloomplanner.com/termos.html
+- Data deletion instructions: https://usebloomplanner.com/exclusao-de-dados.html
 - Data deletion callback / deauthorize callback: `https://zeatslwacibkodkjbswg.supabase.co/functions/v1/social/data-deletion` (it verifies the signed request and deletes the user's Instagram data)
 - Business: CNPJ 60.373.389/0001-42 (Loracê)
 
@@ -72,7 +72,7 @@ Grave **um vídeo por permissão** (ou um só, mostrando tudo, se a Meta aceitar
 ### Vídeo único (sugestão), em ordem
 | # | O que mostrar | Legenda sugerida (inglês) |
 |---|---|---|
-| 1 | Abrir https://bloom-planner-yasmin17.vercel.app e entrar com e-mail e senha | "The user signs in to Bloom with her email and password." |
+| 1 | Abrir https://usebloomplanner.com e entrar com e-mail e senha | "The user signs in to Bloom with her email and password." |
 | 2 | Ir em **Insights** e mostrar o cartão do Instagram com o botão **Conectar** | "In Insights, the user taps Connect to link her Instagram." |
 | 3 | Tocar em **Conectar**: aparece a tela do Facebook com as permissões. **Pare 3 segundos nela** | "Facebook Login asks for the permissions listed here. The user chooses her Page and Instagram account." |
 | 4 | Voltar ao Bloom, mostrar o aviso "Instagram conectado" | "Connected. Bloom reads the account and recent posts." |
@@ -91,7 +91,7 @@ O botão "desconectar" apaga a conexão, o token e os dados importados do nosso 
 ## 4. Notas para os revisores (campo "Notes for reviewer")
 
 > **How to test Bloom**
-> 1. Open https://bloom-planner-yasmin17.vercel.app and sign in with the test account below.
+> 1. Open https://usebloomplanner.com and sign in with the test account below.
 >    - Email: **[FAZER: e-mail da conta de teste]**
 >    - Password: **[FAZER: senha da conta de teste]**
 > 2. Go to **Insights** and tap **Conectar** (Connect) on the Instagram card.
