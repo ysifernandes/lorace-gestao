@@ -23,4 +23,11 @@ describe('falas pré-gravadas (ElevenLabs)', () => {
     expect(JSON.stringify(pack).length).toBeLessThan(1_500_000);
   });
   it('as falas de reforço do mascote estão gravadas', () => { for (const f of ['Isso! Mandou muito bem!', 'Quase! Errar faz parte. Vamos de novo?', 'Que jogo incrível! Você é demais!']) expect(plan(f, keys), f).not.toBeNull(); expect(PHRASES).toContain('opção'); });
+
+  it('a leitura das alternativas fala as LETRAS A–D (iguais às da tela), não números', async () => {
+    const { partsOf } = await import('../src/ui/figures'); const { makeItem } = await import('@edu/content-math');
+    const it = makeItem('pt.letter.sound', 1, 7) as never as { statement: string; options: { text: string }[] }; const parts = partsOf(it, true);
+    const labels = parts.flatMap((p, i) => (parts[i - 1]?.text === 'opção' ? [p.text] : [])); expect(labels).toEqual(['A', 'B', 'C', 'D']); expect(parts.some((p) => /^opção \d/.test(p.text))).toBe(false);
+    for (const p of parts) expect(p.option ? planOption(p.text, keys) : plan(p.text, keys), p.text).not.toBeNull();
+  });
 });

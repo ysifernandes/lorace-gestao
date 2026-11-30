@@ -105,3 +105,4 @@ Feedback: jogos "infantis" demais para 11+; é preciso identificar a idade e ada
 - **Narração gravada** (ElevenLabs) nas aulas do 1º ano: 19 frases inteiras (≈1.500 caracteres); as demais aulas usam a voz do aparelho como reserva. Pacote de voz: 156 clipes, ≈1,3 MB.
 - Banco: 130 habilidades, 785 itens, 167 equívocos. Testes: 153 unitários; e2e de áudio cobre a aula do 1º ano (blocos, figura, narração e celular 360/390 px). Orçamento de JS do e2e visual subiu para 1 000 KB (o currículo faz parte do pacote).
 - **Próximos blocos**: 4º–7º e 8º–9º (mesma estrutura, aulas mais densas). Revisão pedagógica e BNCC seguem pendentes.
+- **Correção**: a voz lia as alternativas como “opção 1, 2, 3, 4” enquanto a tela mostra A, B, C, D; agora fala “opção A, B, C, D”. Teste novo garante as letras e a cobertura pelo pacote de voz.

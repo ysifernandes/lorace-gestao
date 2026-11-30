@@ -27,6 +27,7 @@ export function universe(): Spoken[] {
 export function libraryKeys(): Map<string, string> {
   const keys = new Map<string, string>(); for (const p of PHRASES) keys.set(norm(p), p);
   for (const l of Object.values(LESSONS)) if (l.say) keys.set(norm(l.say), l.say); // narração da aula: frase inteira (prosódia natural)
+  for (const l of 'abcd') keys.set(`letra:${l}`, `letra:${l}`); // rótulos A–D das alternativas, falados em "opção A…"
   const tpl = [...keys.keys()].sort((a, b) => b.split(' ').length - a.split(' ').length);
   for (const { text, option } of universe()) {
     const l = option ? letterKey(text) : null; if (l) { keys.set(l, l); continue; }

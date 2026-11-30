@@ -27,7 +27,7 @@ export function speak(text: string | Part[], rate = 0.85, option = false): boole
 /** Partes a falar de um item: pergunta e, se pedido, "opção um: …" para cada alternativa. */
 export const partsOf = (item: { statement: string; spoken?: string; context?: string; options?: { text: string }[] }, withOptions = false): Part[] => [
   ...(item.context ? [{ text: item.context }] : []), { text: item.spoken ?? item.statement },
-  ...(withOptions && item.options ? item.options.flatMap((o, i) => [{ text: `opção ${i + 1}`, gap: 0.08 }, { text: o.text, option: true }]) : []),
+  ...(withOptions && item.options ? item.options.flatMap((o, i) => [{ text: 'opção', gap: 0.05 }, { text: 'ABCD'[i]!, option: true, gap: 0.12 }, { text: o.text, option: true }]) : []),
 ];
 /** Chamar DENTRO de um toque do usuário: destrava a voz no iOS/Android, que só falam depois de um gesto. */
 export function primeSpeech() { unlockAudio(); try { if (!canSpeak()) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { /* nada */ } }
