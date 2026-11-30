@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();
-  for (const [size, name, pad] of [[180, 'apple-touch-icon.png', 0.2], [192, 'icon-192.png', 0.2], [512, 'icon-512.png', 0.2], [512, 'icon-maskable-512.png', 0.3]]) {
+  for (const [size, name, pad] of [[180, 'apple-touch-icon.png', 0.2], [192, 'icon-192.png', 0.2], [512, 'icon-512.png', 0.2], [1024, 'icon-1024.png', 0.2], [512, 'icon-maskable-512.png', 0.3]]) {
     await p.setViewportSize({ width: size, height: size });
     const inner = Math.round(size * (1 - pad * 2));
     await p.setContent(`<html><body style="margin:0"><div style="width:${size}px;height:${size}px;background:linear-gradient(160deg,#c95c87,#9c3a64);display:grid;place-items:center">
