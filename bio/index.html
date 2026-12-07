@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loracê — Catálogo, avaliações e contato</title>
+<meta name="description" content="Conheça o catálogo da Loracê, veja o que nossas clientes dizem e fale com a gente pelo WhatsApp.">
+<meta name="theme-color" content="#7a2e3a">
+<meta property="og:title" content="Loracê">
+<meta property="og:description" content="Catálogo, avaliações e atendimento pelo WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --vinho: #7a2e3a; --vinho-escuro: #5a1f29;
+    --rosa: #f7c5ce; --rosa-suave: #fbe4e8;
+    --creme: #fdf9f6; --tinta: #33191e; --tinta-suave: #7a5b60;
+    --linha: #ecdcdf; --estrela: #e0a03a; --whats: #25a244; --whats-escuro: #1d8736;
+    --sombra: 0 10px 28px -14px rgba(90,31,41,.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--creme); color: var(--tinta); line-height: 1.5; font-size: 15px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -.01em; margin: 0; color: var(--vinho-escuro); }
+  a { color: inherit; text-decoration: none; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 0 18px; }
+
+  /* topo */
+  .hero {
+    background: linear-gradient(170deg, var(--vinho-escuro), var(--vinho));
+    color: #fff; text-align: center; padding: 44px 0 56px;
+    border-radius: 0 0 36px 36px; position: relative; overflow: hidden;
+  }
+  .hero::before, .hero::after { content:''; position:absolute; border-radius:50%; background: rgba(247,197,206,.12); }
+  .hero::before { width:180px; height:180px; top:-60px; right:-50px; }
+  .hero::after { width:120px; height:120px; bottom:-40px; left:-30px; }
+  .logo {
+    width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%;
+    background: var(--rosa); display: grid; place-items: center; position: relative;
+    box-shadow: 0 0 0 5px rgba(255,255,255,.18);
+  }
+  .logo span { font-family: 'Fraunces', serif; font-size: 40px; font-weight: 700; color: var(--vinho-escuro); }
+  .hero h1 { color: #fff; font-size: 30px; }
+  .hero p { margin: 6px auto 0; max-width: 300px; color: #f6d9de; font-size: 14.5px; }
+  .nota-topo {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
+    background: rgba(255,255,255,.14); padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  }
+  .nota-topo .stars { color: #ffd37a; letter-spacing: 1px; }
+
+  /* botões */
+  .links { margin-top: -26px; position: relative; display: grid; gap: 12px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 16px 20px; border-radius: 16px; font-weight: 700; font-size: 16px;
+    box-shadow: var(--sombra); transition: transform .12s ease, filter .15s ease; cursor: pointer; border: 0;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:hover { filter: brightness(1.05); }
+  .btn svg { width: 22px; height: 22px; flex-shrink: 0; }
+  .btn.whats { background: var(--whats); color: #fff; }
+  .btn.site { background: #fff; color: var(--vinho); border: 2px solid var(--vinho); }
+  .btn.insta { background: var(--rosa-suave); color: var(--vinho-escuro); box-shadow: none; }
+
+  section { margin-top: 38px; }
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .sec-head h2 { font-size: 22px; }
+  .sec-head small { color: var(--tinta-suave); font-size: 12.5px; }
+
+  /* catálogo */
+  .filtros { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin: 0 -18px 6px; padding-left: 18px; padding-right: 18px; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .chip {
+    all: unset; cursor: pointer; white-space: nowrap; padding: 8px 15px; border-radius: 999px;
+    border: 1.5px solid var(--linha); background: #fff; font-size: 13px; font-weight: 600; color: var(--tinta-suave);
+  }
+  .chip.on { background: var(--vinho); border-color: var(--vinho); color: #fff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { background: #fff; border: 1px solid var(--linha); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--sombra); }
+  .foto {
+    aspect-ratio: 1; background: linear-gradient(135deg, var(--rosa-suave), var(--rosa));
+    display: grid; place-items: center; font-size: 44px; position: relative;
+  }
+  .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .selo { position: absolute; top: 8px; left: 8px; background: var(--vinho); color: #fff; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .info { padding: 11px 12px 13px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .info h3 { font-size: 15px; line-height: 1.25; }
+  .info .desc { font-size: 12px; color: var(--tinta-suave); }
+  .preco { font-weight: 700; color: var(--vinho); margin-top: auto; padding-top: 6px; font-size: 15px; }
+  .pedir {
+    margin-top: 8px; text-align: center; background: var(--rosa-suave); color: var(--vinho-escuro);
+    padding: 9px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+  }
+  .pedir:hover { background: var(--rosa); }
+
+  /* avaliações */
+  .resumo { background: #fff; border: 1px solid var(--linha); border-radius: 18px; padding: 18px; display: flex; gap: 18px; align-items: center; box-shadow: var(--sombra); }
+  .media { text-align: center; min-width: 84px; }
+  .media b { font-family: 'Fraunces', serif; font-size: 40px; color: var(--vinho-escuro); line-height: 1; display: block; }
+  .stars { color: var(--estrela); letter-spacing: 1px; }
+  .media small { color: var(--tinta-suave); font-size: 12px; }
+  .barras { flex: 1; display: grid; gap: 4px; }
+  .barra { display: grid; grid-template-columns: 14px 1fr 26px; gap: 6px; align-items: center; font-size: 11.5px; color: var(--tinta-suave); }
+  .barra i { height: 6px; background: var(--rosa-suave); border-radius: 99px; overflow: hidden; display: block; }
+  .barra i em { display: block; height: 100%; background: var(--estrela); border-radius: 99px; }
+  .depos { display: grid; gap: 12px; margin-top: 12px; }
+  .depo { background: #fff; border: 1px solid var(--linha); border-radius: 16px; padding: 15px 16px; }
+  .depo q { display: block; quotes: none; margin: 6px 0 10px; font-size: 14.5px; }
+  .depo .quem { font-size: 12.5px; color: var(--tinta-suave); font-weight: 600; }
+  .vazio { text-align: center; color: var(--tinta-suave); padding: 22px; border: 1.5px dashed var(--linha); border-radius: 16px; }
+  .avaliar { margin-top: 14px; }
+
+  footer { text-align: center; color: var(--tinta-suave); font-size: 12.5px; padding: 40px 0 110px; }
+
+  /* botão fixo do whats */
+  .flutuante {
+    position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20;
+    background: var(--whats); color: #fff; border-radius: 999px; padding: 13px 18px;
+    display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 14px; box-shadow: 0 10px 24px -8px rgba(29,135,54,.7);
+  }
+  .flutuante svg { width: 22px; height: 22px; }
+  .flutuante:hover { background: var(--whats-escuro); }
+  @media (min-width: 520px) { body { background: #f3e9ec; } .wrap { background: var(--creme); } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="logo"><span>L</span></div>
+    <h1 id="nome-loja">Loracê</h1>
+    <p id="slogan"></p>
+    <div class="nota-topo" id="nota-topo" hidden></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="links" aria-label="Contato">
+    <a class="btn whats" id="btn-whats" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.4 0 .1 5.3.1 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.4-1.7a11.9 11.9 0 0 0 5.6 1.4c6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.200-3.400-8.300zM12 21.700c-1.800 0-3.500-.5-5-1.400l-.4-.2-3.800 1 1-3.700-.2-.4a9.800 9.800 0 0 1-1.500-5.200C2.100 6.500 6.500 2.100 12 2.100c2.600 0 5.100 1 6.900 2.900a9.700 9.700 0 0 1 2.900 6.900c0 5.400-4.400 9.800-9.800 9.800zm5.400-7.300c-.3-.1-1.700-.9-2-1s-.5-.1-.7.100-.8 1-.9 1.100-.3.200-.6.100a8 8 0 0 1-4-3.500c-.3-.5.300-.5.900-1.600.1-.2.100-.4 0-.5l-.9-2.100c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.100-.8.400-.3.300-1 1-1 2.500s1.100 2.900 1.200 3.100c.1.200 2.100 3.200 5.100 4.500 1.900.8 2.600.9 3.500.8.600-.1 1.700-.7 2-1.400.2-.7.200-1.200.2-1.400-.1-.2-.3-.3-.6-.4z"/></svg>
+      Pedir pelo WhatsApp
+    </a>
+    <a class="btn site" id="btn-site" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+      Visitar o site
+    </a>
+    <a class="btn insta" id="btn-insta" target="_blank" rel="noopener" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.500" cy="6.500" r="1" fill="currentColor"/></svg>
+      Ver no Instagram
+    </a>
+  </nav>
+
+  <section id="catalogo">
+    <div class="sec-head"><h2>Nosso catálogo</h2><small id="qtd-produtos"></small></div>
+    <div class="filtros" id="filtros"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="avaliacoes">
+    <div class="sec-head"><h2>Quem comprou, amou</h2></div>
+    <div id="resumo"></div>
+    <div class="depos" id="depos"></div>
+    <a class="btn site avaliar" id="btn-avaliar" target="_blank" rel="noopener" style="box-shadow:none">Enviar minha avaliação</a>
+  </section>
+
+  <footer>Feito com carinho · Loracê</footer>
+</main>
+
+<a class="flutuante" id="flutuante" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.4 0 .1 5.3.1 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.4-1.7a11.9 11.9 0 0 0 5.6 1.4c6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.200-3.400-8.300zM12 21.700c-1.800 0-3.500-.5-5-1.400l-.4-.2-3.800 1 1-3.700-.2-.4a9.800 9.800 0 0 1-1.500-5.200C2.100 6.500 6.500 2.100 12 2.100c2.600 0 5.100 1 6.900 2.900a9.700 9.700 0 0 1 2.900 6.900c0 5.400-4.400 9.800-9.800 9.800zm5.400-7.300c-.3-.1-1.700-.9-2-1s-.5-.1-.7.100-.8 1-.9 1.100-.3.200-.6.100a8 8 0 0 1-4-3.500c-.3-.5.300-.5.900-1.600.1-.2.100-.4 0-.5l-.9-2.100c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.100-.8.400-.3.300-1 1-1 2.500s1.100 2.900 1.200 3.100c.1.200 2.100 3.200 5.100 4.500 1.900.8 2.600.9 3.500.8.600-.1 1.700-.7 2-1.400.2-.7.200-1.200.2-1.400-.1-.2-.3-.3-.6-.4z"/></svg>
+  Fale com a gente
+</a>
+
+<script>
+/* ==========================================================
+   ✏️  EDITE AQUI — tudo que aparece na página vem deste bloco
+   ========================================================== */
+const CONFIG = {
+  nome: 'Loracê',
+  slogan: 'Peças feitas com carinho, do nosso jeitinho.',
+  whatsapp: '5500000000000',          // TROCAR: DDI+DDD+número, só dígitos (ex: 5511999998888)
+  mensagemPadrao: 'Oi, Loracê! Vim pelo Instagram e quero saber mais 💖',
+  site: 'https://www.exemplo.com.br',  // TROCAR: endereço do site
+  instagram: '',                       // opcional: https://instagram.com/seuperfil
+  linkAvaliar: '',                     // opcional: link do formulário/Google para novas avaliações (se vazio, abre o WhatsApp)
+};
+
+// foto: caminho/URL da imagem (opcional — sem foto aparece o emoji)
+const PRODUTOS = [
+  { nome: 'Produto 1 (exemplo)', categoria: 'Mais pedidos', preco: 0, desc: 'Troque pelo nome e descrição real', emoji: '🎀', selo: 'Novo' },
+  { nome: 'Produto 2 (exemplo)', categoria: 'Mais pedidos', preco: 0, desc: 'Troque pelo nome e descrição real', emoji: '🌸' },
+  { nome: 'Produto 3 (exemplo)', categoria: 'Presentes', preco: 0, desc: 'Troque pelo nome e descrição real', emoji: '🎁' },
+  { nome: 'Produto 4 (exemplo)', categoria: 'Presentes', preco: 0, desc: 'Troque pelo nome e descrição real', emoji: '✨' },
+];
+
+// Use SOMENTE avaliações reais de clientes. nota: 1 a 5.
+// Enquanto a lista estiver vazia, a página mostra um aviso no lugar.
+const AVALIACOES = [
+  // { nome: 'Maria S.', nota: 5, texto: 'Texto real da cliente aqui.' },
+];
+/* ========================================================== */
+
+const $ = id => document.getElementById(id);
+const wa = msg => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+const brl = v => v > 0 ? v.toLocaleString('pt-BR', { style:'currency', currency:'BRL' }) : 'Consulte';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+
+document.title = `${CONFIG.nome} — Catálogo, avaliações e contato`;
+$('nome-loja').textContent = CONFIG.nome;
+$('slogan').textContent = CONFIG.slogan;
+$('btn-whats').href = $('flutuante').href = wa(CONFIG.mensagemPadrao);
+$('btn-site').href = CONFIG.site;
+if (CONFIG.instagram) { $('btn-insta').href = CONFIG.instagram; $('btn-insta').hidden = false; }
+$('btn-avaliar').href = CONFIG.linkAvaliar || wa('Oi, Loracê! Quero deixar minha avaliação ⭐');
+
+/* catálogo */
+let filtro = 'Todos';
+function renderCatalogo() {
+  const cats = ['Todos', ...new Set(PRODUTOS.map(p => p.categoria).filter(Boolean))];
+  $('filtros').innerHTML = cats.length > 2
+    ? cats.map(c => `<button class="chip ${c===filtro?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')
+    : '';
+  const lista = PRODUTOS.filter(p => filtro === 'Todos' || p.categoria === filtro);
+  $('qtd-produtos').textContent = `${lista.length} ${lista.length === 1 ? 'item' : 'itens'}`;
+  $('grid').innerHTML = lista.map(p => `
+    <article class="card">
+      <div class="foto">${p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : esc(p.emoji || '🎀')}${p.selo ? `<span class="selo">${esc(p.selo)}</span>` : ''}</div>
+      <div class="info">
+        <h3>${esc(p.nome)}</h3>
+        <div class="desc">${esc(p.desc || '')}</div>
+        <div class="preco">${brl(p.preco)}</div>
+        <a class="pedir" target="_blank" rel="noopener" href="${wa(`Oi, Loracê! Tenho interesse em: ${p.nome}`)}">Pedir no WhatsApp</a>
+      </div>
+    </article>`).join('');
+  $('filtros').querySelectorAll('.chip').forEach(b => b.onclick = () => { filtro = b.dataset.c; renderCatalogo(); });
+}
+
+/* avaliações */
+function renderAvaliacoes() {
+  const n = AVALIACOES.length;
+  if (!n) {
+    $('resumo').innerHTML = `<div class="vazio">Em breve, as avaliações das nossas clientes por aqui. 💖</div>`;
+    return;
+  }
+  const media = AVALIACOES.reduce((s, a) => s + a.nota, 0) / n;
+  const contagem = [5,4,3,2,1].map(k => AVALIACOES.filter(a => Math.round(a.nota) === k).length);
+  $('nota-topo').hidden = false;
+  $('nota-topo').innerHTML = `<span class="stars">${stars(media)}</span> ${media.toFixed(1).replace('.', ',')} · ${n} ${n === 1 ? 'avaliação' : 'avaliações'}`;
+  $('resumo').innerHTML = `<div class="resumo">
+    <div class="media"><b>${media.toFixed(1).replace('.', ',')}</b><div class="stars">${stars(media)}</div><small>${n} ${n === 1 ? 'avaliação' : 'avaliações'}</small></div>
+    <div class="barras">${[5,4,3,2,1].map((k,i) => `<div class="barra"><span>${k}</span><i><em style="width:${contagem[i]/n*100}%"></em></i><span>${contagem[i]}</span></div>`).join('')}</div>
+  </div>`;
+  $('depos').innerHTML = AVALIACOES.map(a => `
+    <div class="depo"><div class="stars">${stars(a.nota)}</div><q>“${esc(a.texto)}”</q><div class="quem">${esc(a.nome)}</div></div>`).join('');
+}
+
+renderCatalogo();
+renderAvaliacoes();
+</script>
+</body>
+</html>
